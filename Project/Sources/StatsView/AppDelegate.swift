@@ -9,9 +9,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var hostingController: NSHostingController<DropdownContainerView>?
     private let monitor = SystemMonitor()
     private var cancellables = Set<AnyCancellable>()
-    private var outsideClickMonitor: Any?
     private var keyMonitor: Any?
     private var workspaceObserver: NSObjectProtocol?
+    private var sleepObservers: [NSObjectProtocol] = []
+    private var lastMenuBarMetrics: [MenuBarMetric]?
+    private var lastMenuBarAccessibility: String?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -30,6 +32,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 return
             }
             self?.hidePanel()
+        }
+
+        let center = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.screensDidSleepNotification, NSWorkspace.willSleepNotification] {
+            sleepObservers.append(
+                center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                    self?.hidePanel(sample: false)
+                }
+            )
+        }
+    }
+
+    deinit {
+        let center = NSWorkspace.shared.notificationCenter
+        for observer in sleepObservers {
+            center.removeObserver(observer)
+        }
+        if let workspaceObserver {
+            center.removeObserver(workspaceObserver)
         }
     }
 
@@ -64,18 +85,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func refreshMenuBar() {
         guard let button = statusItem?.button, let view = menuBarView else { return }
         let metrics = monitor.menuBarMetrics
+        guard metrics != lastMenuBarMetrics else { return }
+        lastMenuBarMetrics = metrics
         view.update(metrics: metrics)
 
         let width = view.requiredWidth
         if abs(statusItem.length - width) > 0.5 {
             statusItem.length = width
+            view.frame = NSRect(x: 0, y: 0, width: width, height: button.bounds.height)
         }
-        view.frame = NSRect(x: 0, y: 0, width: width, height: button.bounds.height)
 
         let description = metrics
             .map { "\($0.accessibilityLabel) \($0.value)" }
             .joined(separator: ", ")
-        button.setAccessibilityLabel("StatsView, \(description)")
+        if description != lastMenuBarAccessibility {
+            lastMenuBarAccessibility = description
+            button.setAccessibilityLabel("StatsView, \(description)")
+        }
     }
 
     @objc private func togglePanel(_ sender: Any?) {
@@ -88,6 +114,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func showPanel() {
         guard let button = statusItem.button, let window = button.window else { return }
+        monitor.setPanelVisible(true)
 
         let controller: NSHostingController<DropdownContainerView>
         if let hostingController {
@@ -125,17 +152,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func installEventMonitors() {
         removeEventMonitors()
 
-        outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(
-            matching: [.leftMouseDown, .rightMouseDown]
-        ) { [weak self] _ in
-            DispatchQueue.main.async {
-                guard let self, let panel = self.panel, panel.isVisible else { return }
-                if !panel.frame.contains(NSEvent.mouseLocation) {
-                    self.hidePanel()
-                }
-            }
-        }
-
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             if event.keyCode == 53, self?.panel?.isVisible == true {
                 self?.hidePanel()
@@ -146,10 +162,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func removeEventMonitors() {
-        if let outsideClickMonitor {
-            NSEvent.removeMonitor(outsideClickMonitor)
-            self.outsideClickMonitor = nil
-        }
         if let keyMonitor {
             NSEvent.removeMonitor(keyMonitor)
             self.keyMonitor = nil
@@ -222,11 +234,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         )
     }
 
-    private func hidePanel() {
+    private func hidePanel(sample: Bool = true) {
         removeEventMonitors()
         panel?.orderOut(nil)
         panel?.contentViewController = nil
         panel = nil
         hostingController = nil
+        monitor.setPanelVisible(false, sampleImmediately: sample)
     }
 }

@@ -4,6 +4,66 @@ import CoreGraphics
 import IOKit
 import IOKit.graphics
 
+struct SamplingScope {
+    var needsGPU: Bool
+    var needsMemory: Bool
+    var needsLoadAverage: Bool
+    var needsCoreLoads: Bool
+    var needsDisplayPower: Bool
+    var needsDetailedReadings: Bool
+    var temperatureScope: SMCTemperatureScope
+    var powerScope: SMCPowerScope
+
+    static let full = SamplingScope(
+        needsGPU: true,
+        needsMemory: true,
+        needsLoadAverage: true,
+        needsCoreLoads: true,
+        needsDisplayPower: true,
+        needsDetailedReadings: true,
+        temperatureScope: .full,
+        powerScope: .full
+    )
+
+    static func bar(for level: DetailLevel) -> SamplingScope {
+        switch level {
+        case .minimal:
+            return SamplingScope(
+                needsGPU: false,
+                needsMemory: false,
+                needsLoadAverage: false,
+                needsCoreLoads: false,
+                needsDisplayPower: false,
+                needsDetailedReadings: false,
+                temperatureScope: .system,
+                powerScope: .system
+            )
+        case .standard:
+            return SamplingScope(
+                needsGPU: true,
+                needsMemory: false,
+                needsLoadAverage: false,
+                needsCoreLoads: false,
+                needsDisplayPower: false,
+                needsDetailedReadings: false,
+                temperatureScope: .cpu,
+                powerScope: .system
+            )
+        case .detailed:
+            return SamplingScope(
+                needsGPU: true,
+                needsMemory: true,
+                needsLoadAverage: false,
+                needsCoreLoads: false,
+                needsDisplayPower: false,
+                needsDetailedReadings: false,
+                temperatureScope: .cpu,
+                powerScope: .system
+            )
+        }
+    }
+}
+
 final class SystemSampler {
     private var previousTicks: [[UInt32]] = []
     private var lastActiveGPUID: UInt64?
@@ -11,7 +71,9 @@ final class SystemSampler {
     private let cpuName: String
     private let cpuBaseClock: String?
     private let smcReader: SMCReader?
-    private let ioPowerReader: IOReportPowerReader?
+    private let isAppleSilicon: Bool
+    private var ioPowerReader: IOReportPowerReader?
+    private var ioPowerReaderInitialized = false
 
     init() {
         var size: vm_size_t = 0
@@ -26,37 +88,55 @@ final class SystemSampler {
         self.cpuName = name
         self.cpuBaseClock = Self.cpuFrequency()
         self.smcReader = SMCReader(isAppleSilicon: appleSilicon)
-        self.ioPowerReader = appleSilicon ? IOReportPowerReader() : nil
+        self.isAppleSilicon = appleSilicon
+        self.ioPowerReader = nil
     }
 
-    func sample() -> SystemSnapshot {
+    private func ioReportReader() -> IOReportPowerReader? {
+        if !ioPowerReaderInitialized {
+            ioPowerReaderInitialized = true
+            if isAppleSilicon {
+                ioPowerReader = IOReportPowerReader()
+            }
+        }
+        return ioPowerReader
+    }
+
+    func sample(scope: SamplingScope) -> SystemSnapshot {
         var snapshot = SystemSnapshot()
-        let cpu = sampleCPU()
+        let cpu = sampleCPU(includeCores: scope.needsCoreLoads)
         snapshot.cpuTotal = cpu.total
         snapshot.cores = cpu.cores
-        let gpu = sampleGPU()
+
+        let gpu = scope.needsGPU ? sampleGPU() : nil
         snapshot.gpu = gpu
-        let memory = sampleMemory()
-        snapshot.memoryUsed = memory.used
-        snapshot.memoryTotal = memory.total
-        let load = sampleLoad()
-        snapshot.load1 = load.0
-        snapshot.load5 = load.1
-        snapshot.load15 = load.2
+
+        if scope.needsMemory {
+            let memory = sampleMemory()
+            snapshot.memoryUsed = memory.used
+            snapshot.memoryTotal = memory.total
+        }
+
+        if scope.needsLoadAverage {
+            let load = sampleLoad()
+            snapshot.load1 = load.0
+            snapshot.load5 = load.1
+            snapshot.load15 = load.2
+        }
+
         snapshot.cpuName = cpuName
         snapshot.cpuBaseClock = cpuBaseClock
 
-        let temperatures = smcReader?.sampleTemperatures() ?? .empty
+        let temperatures = smcReader?.sampleTemperatures(scope: scope.temperatureScope) ?? .empty
         snapshot.cpuTemperature = temperatures.cpu
         snapshot.gpuTemperature = gpu?.temperature ?? temperatures.gpu
         snapshot.systemTemperature = temperatures.system
-        snapshot.temperatures = temperatureReadings(
-            temperatures,
-            driverGPUTemperature: gpu?.temperature
-        )
+        snapshot.temperatures = scope.needsDetailedReadings
+            ? temperatureReadings(temperatures, driverGPUTemperature: gpu?.temperature)
+            : []
 
-        let smcPower = smcReader?.samplePower() ?? .empty
-        let ioPower = ioPowerReader?.sample()
+        let smcPower = smcReader?.samplePower(scope: scope.powerScope) ?? .empty
+        let ioPower = scope.needsDetailedReadings ? ioReportReader()?.sample() : nil
 
         snapshot.systemPower = smcPower.system ?? ioPower?.total
         snapshot.cpuPower = firstPositive([ioPower?.cpu, smcPower.cpu])
@@ -67,15 +147,19 @@ final class SystemSampler {
             ?? ioPower?.gpu
             ?? smcPower.gpu
 
-        if let display = smcPower.display {
-            snapshot.displayPower = display
-            snapshot.displayPowerEstimated = false
-        } else if let estimated = estimatedDisplayPower() {
-            snapshot.displayPower = estimated
-            snapshot.displayPowerEstimated = true
+        if scope.needsDisplayPower {
+            if let display = smcPower.display {
+                snapshot.displayPower = display
+                snapshot.displayPowerEstimated = false
+            } else if let estimated = estimatedDisplayPower() {
+                snapshot.displayPower = estimated
+                snapshot.displayPowerEstimated = true
+            }
         }
 
-        snapshot.powerReadings = powerReadings(for: snapshot)
+        snapshot.powerReadings = scope.needsDetailedReadings
+            ? powerReadings(for: snapshot)
+            : []
         snapshot.timestamp = Date()
         return snapshot
     }
@@ -196,7 +280,7 @@ final class SystemSampler {
         return 2.0 + 6.5 * normalized
     }
 
-    private func sampleCPU() -> (total: Double, cores: [CoreLoad]) {
+    private func sampleCPU(includeCores: Bool) -> (total: Double, cores: [CoreLoad]) {
         var cpuInfo: processor_info_array_t?
         var cpuInfoCount: mach_msg_type_number_t = 0
         var cpuCount: natural_t = 0
@@ -233,12 +317,16 @@ final class SystemSampler {
 
         guard previousTicks.count == coreCount else {
             previousTicks = current
-            let cores = (0..<coreCount).map { CoreLoad(id: $0, usage: 0) }
+            let cores = includeCores
+                ? (0..<coreCount).map { CoreLoad(id: $0, usage: 0) }
+                : []
             return (0, cores)
         }
 
         var cores: [CoreLoad] = []
-        cores.reserveCapacity(coreCount)
+        if includeCores {
+            cores.reserveCapacity(coreCount)
+        }
         var totalBusy = 0.0
         var totalTicks = 0.0
 
@@ -252,8 +340,10 @@ final class SystemSampler {
                     busy += Double(delta)
                 }
             }
-            let usage = all > 0 ? min(100, max(0, busy / all * 100)) : 0
-            cores.append(CoreLoad(id: core, usage: usage))
+            if includeCores {
+                let usage = all > 0 ? min(100, max(0, busy / all * 100)) : 0
+                cores.append(CoreLoad(id: core, usage: usage))
+            }
             totalBusy += busy
             totalTicks += all
         }

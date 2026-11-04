@@ -2,9 +2,9 @@ import AppKit
 
 if CommandLine.arguments.contains("--dump") {
     let sampler = SystemSampler()
-    _ = sampler.sample()
+    _ = sampler.sample(scope: .full)
     Thread.sleep(forTimeInterval: 1.0)
-    let snapshot = sampler.sample()
+    let snapshot = sampler.sample(scope: .full)
 
     print("CPU gesamt: \(Format.percent(snapshot.cpuTotal))")
     if let gpu = snapshot.gpu {

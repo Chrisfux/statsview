@@ -38,7 +38,7 @@ struct CoreLoad: Identifiable {
 }
 
 
-struct MenuBarMetric {
+struct MenuBarMetric: Equatable {
     let label: String
     let symbolName: String?
     let value: String

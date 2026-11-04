@@ -1,5 +1,6 @@
 import Foundation
 import Combine
+import AppKit
 
 final class SystemMonitor: ObservableObject {
     static let intervalOptions: [Double] = [0.5, 1, 2, 3, 5, 10]
@@ -8,6 +9,9 @@ final class SystemMonitor: ObservableObject {
     @Published var level: DetailLevel {
         didSet {
             UserDefaults.standard.set(level.rawValue, forKey: Keys.level)
+            if !panelVisible {
+                sampleNow()
+            }
         }
     }
     @Published var interval: Double {
@@ -26,6 +30,10 @@ final class SystemMonitor: ObservableObject {
 
     private let sampler = SystemSampler()
     private var timer: Timer?
+    private var panelVisible = false
+    private var isPaused = false
+    private var started = false
+    private var workspaceObservers: [NSObjectProtocol] = []
 
     init() {
         let defaults = UserDefaults.standard
@@ -41,11 +49,26 @@ final class SystemMonitor: ObservableObject {
 
     deinit {
         timer?.invalidate()
+        let center = NSWorkspace.shared.notificationCenter
+        for observer in workspaceObservers {
+            center.removeObserver(observer)
+        }
     }
 
     func start() {
+        guard !started else { return }
+        started = true
+        installWorkspaceObservers()
         sampleNow()
         scheduleTimer()
+    }
+
+    func setPanelVisible(_ visible: Bool, sampleImmediately: Bool = true) {
+        guard panelVisible != visible else { return }
+        panelVisible = visible
+        if sampleImmediately {
+            sampleNow()
+        }
     }
 
     func setLaunchAtLogin(_ enabled: Bool) {
@@ -126,11 +149,16 @@ final class SystemMonitor: ObservableObject {
             : "\(Format.decimal(value, places: 1)) s"
     }
 
+    private var samplingScope: SamplingScope {
+        panelVisible ? .full : .bar(for: level)
+    }
+
     private func sampleNow() {
-        snapshot = sampler.sample()
+        snapshot = sampler.sample(scope: samplingScope)
     }
 
     private func scheduleTimer() {
+        guard !isPaused else { return }
         let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
             self?.sampleNow()
         }
@@ -142,6 +170,49 @@ final class SystemMonitor: ObservableObject {
     private func restartTimer() {
         timer?.invalidate()
         timer = nil
+        guard !isPaused else { return }
+        scheduleTimer()
+    }
+
+    private func installWorkspaceObservers() {
+        let center = NSWorkspace.shared.notificationCenter
+
+        let pauseNames: [NSNotification.Name] = [
+            NSWorkspace.screensDidSleepNotification,
+            NSWorkspace.willSleepNotification
+        ]
+        let resumeNames: [NSNotification.Name] = [
+            NSWorkspace.screensDidWakeNotification,
+            NSWorkspace.didWakeNotification
+        ]
+
+        for name in pauseNames {
+            workspaceObservers.append(
+                center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                    self?.pauseSampling()
+                }
+            )
+        }
+
+        for name in resumeNames {
+            workspaceObservers.append(
+                center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                    self?.resumeSampling()
+                }
+            )
+        }
+    }
+
+    private func pauseSampling() {
+        guard started, !isPaused else { return }
+        isPaused = true
+        timer?.invalidate()
+        timer = nil
+    }
+
+    private func resumeSampling() {
+        guard isPaused else { return }
+        isPaused = false
         scheduleTimer()
     }
 }

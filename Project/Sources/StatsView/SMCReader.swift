@@ -25,6 +25,17 @@ struct SMCPowerSample {
     static let empty = SMCPowerSample()
 }
 
+enum SMCTemperatureScope {
+    case cpu
+    case system
+    case full
+}
+
+enum SMCPowerScope {
+    case system
+    case full
+}
+
 final class SMCReader {
     private typealias SMCBytes = (
         UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
@@ -156,13 +167,14 @@ final class SMCReader {
         }
     }
 
-    func sampleTemperatures() -> SMCTemperatureSample {
+    func sampleTemperatures(scope: SMCTemperatureScope = .full) -> SMCTemperatureSample {
         guard isOpen else { return .empty }
 
         var values: [String: Double] = [:]
         values.reserveCapacity(sensors.count)
 
         for sensor in sensors {
+            guard shouldRead(sensor, scope: scope) else { continue }
             if let value = readValue(sensor), value >= 5, value <= 130 {
                 values[sensor.name] = value
             }
@@ -176,12 +188,6 @@ final class SMCReader {
         let cpuGroup = sensors
             .filter { $0.role == .cpuCore || $0.role == .cpuDie || $0.role == .cpuProximity }
             .compactMap { values[$0.name] }
-        let gpuGroup = sensors
-            .filter { $0.role == .gpu || $0.role == .gpuDie || $0.role == .gpuHotspot }
-            .compactMap { values[$0.name] }
-        let heatsinkGroup = sensors
-            .filter { $0.role == .heatsink }
-            .compactMap { values[$0.name] }
 
         let cpuProximity = values["TC0P"]
         let cpuDie = values["TC0E"]
@@ -191,11 +197,6 @@ final class SMCReader {
             ?? values["TCAC"]
             ?? values["TCBC"]
         let cpu = cpuProximity ?? cpuCores.max() ?? cpuGroup.max()
-        let cpuMax = cpuCores.max()
-        let gpuSMC = gpuGroup.max()
-        let gpuDie = values["TGDD"] ?? values["TG0D"] ?? values["TCGC"]
-        let gpuHotspot = values["TGDF"]
-
         let ambient = values["TA0V"]
             ?? values["TA0P"]
             ?? values["Ta0P"]
@@ -206,30 +207,81 @@ final class SMCReader {
             ?? values["TM0P"]
             ?? values["TPCD"]
             ?? values["TN0P"]
-        let system = board ?? maxOptional(cpu, gpuSMC)
-        let battery = values["TB0T"] ?? values["TB1T"] ?? values["TB2T"]
 
-        return SMCTemperatureSample(
-            cpu: cpu,
-            cpuMax: cpuMax,
-            cpuDie: cpuDie,
-            gpu: gpuSMC,
-            gpuDie: gpuDie,
-            gpuHotspot: gpuHotspot,
-            system: system,
-            ambient: ambient,
-            battery: battery,
-            heatsink: heatsinkGroup.max()
-        )
+        switch scope {
+        case .cpu:
+            return SMCTemperatureSample(
+                cpu: cpu,
+                cpuMax: cpuCores.max(),
+                cpuDie: cpuDie
+            )
+
+        case .system:
+            let system = board ?? cpu ?? ambient
+            return SMCTemperatureSample(
+                cpu: cpu,
+                system: system,
+                ambient: ambient
+            )
+
+        case .full:
+            let gpuGroup = sensors
+                .filter { $0.role == .gpu || $0.role == .gpuDie || $0.role == .gpuHotspot }
+                .compactMap { values[$0.name] }
+            let heatsinkGroup = sensors
+                .filter { $0.role == .heatsink }
+                .compactMap { values[$0.name] }
+
+            let gpuSMC = gpuGroup.max()
+            let gpuDie = values["TGDD"] ?? values["TG0D"] ?? values["TCGC"]
+            let gpuHotspot = values["TGDF"]
+            let system = board ?? maxOptional(cpu, gpuSMC)
+            let battery = values["TB0T"] ?? values["TB1T"] ?? values["TB2T"]
+
+            return SMCTemperatureSample(
+                cpu: cpu,
+                cpuMax: cpuCores.max(),
+                cpuDie: cpuDie,
+                gpu: gpuSMC,
+                gpuDie: gpuDie,
+                gpuHotspot: gpuHotspot,
+                system: system,
+                ambient: ambient,
+                battery: battery,
+                heatsink: heatsinkGroup.max()
+            )
+        }
     }
 
-    func samplePower() -> SMCPowerSample {
+    private func shouldRead(_ sensor: Sensor, scope: SMCTemperatureScope) -> Bool {
+        switch scope {
+        case .cpu:
+            return sensor.role == .cpuProximity
+                || sensor.role == .cpuCore
+                || sensor.role == .cpuDie
+        case .system:
+            return sensor.role == .cpuProximity
+                || sensor.role == .cpuCore
+                || sensor.role == .cpuDie
+                || sensor.role == .system
+                || sensor.role == .ambient
+        case .full:
+            return true
+        }
+    }
+
+    func samplePower(scope: SMCPowerScope = .full) -> SMCPowerSample {
         guard isOpen else { return .empty }
 
         var values: [String: Double] = [:]
         values.reserveCapacity(powerSensors.count)
 
         for sensor in powerSensors {
+            if scope == .system,
+               sensor.name != "PSTR",
+               sensor.name != "PDTR" {
+                continue
+            }
             if let value = readValue(
                 key: sensor.key,
                 type: sensor.type,
@@ -254,9 +306,13 @@ final class SMCReader {
             keys.compactMap { values[$0] }.max()
         }
 
+        let system = first(["PSTR", "PDTR"])
+        guard scope == .full else {
+            return SMCPowerSample(system: system)
+        }
+
         let cpu = first(["PC0C", "PCPC", "PCPT", "PCTR", "PCAM", "PC0R", "PCPR"])
         let gpu = maximum(["PCPG", "PCGC", "PCGM", "PG0R", "PGTR", "PG0T", "PG1R"])
-        let system = first(["PSTR", "PDTR"])
         let display = first(["PBLC", "PLDC", "PZBL", "PDBR", "PBwo"])
 
         return SMCPowerSample(cpu: cpu, gpu: gpu, system: system, display: display)
