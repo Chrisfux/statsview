@@ -1,0 +1,232 @@
+import AppKit
+import SwiftUI
+import Combine
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var statusItem: NSStatusItem!
+    private var menuBarView: MenuBarMetricsView!
+    private var panel: DropdownPanel?
+    private var hostingController: NSHostingController<DropdownContainerView>?
+    private let monitor = SystemMonitor()
+    private var cancellables = Set<AnyCancellable>()
+    private var outsideClickMonitor: Any?
+    private var keyMonitor: Any?
+    private var workspaceObserver: NSObjectProtocol?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.setActivationPolicy(.accessory)
+        setupStatusItem()
+        bindMonitor()
+        monitor.start()
+
+        workspaceObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] notification in
+            guard let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey]
+                    as? NSRunningApplication,
+                  app.processIdentifier != ProcessInfo.processInfo.processIdentifier else {
+                return
+            }
+            self?.hidePanel()
+        }
+    }
+
+    private func setupStatusItem() {
+        statusItem = NSStatusBar.system.statusItem(withLength: 122)
+        guard let button = statusItem.button else { return }
+        button.target = self
+        button.action = #selector(togglePanel(_:))
+        button.title = ""
+        button.image = nil
+        button.toolTip = "StatsView – CPU- und GPU-Auslastung"
+
+        menuBarView = MenuBarMetricsView(frame: NSRect(x: 0, y: 0, width: 122, height: 22))
+        menuBarView.autoresizingMask = [.height]
+        button.addSubview(menuBarView)
+        refreshMenuBar()
+    }
+
+    private func bindMonitor() {
+        Publishers.CombineLatest(monitor.$snapshot, monitor.$level)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _, _ in
+                guard let self else { return }
+                self.refreshMenuBar()
+                if self.panel?.isVisible == true {
+                    self.resizePanel()
+                }
+            }
+            .store(in: &cancellables)
+    }
+
+    private func refreshMenuBar() {
+        guard let button = statusItem?.button, let view = menuBarView else { return }
+        let metrics = monitor.menuBarMetrics
+        view.update(metrics: metrics)
+
+        let width = view.requiredWidth
+        if abs(statusItem.length - width) > 0.5 {
+            statusItem.length = width
+        }
+        view.frame = NSRect(x: 0, y: 0, width: width, height: button.bounds.height)
+
+        let description = metrics
+            .map { "\($0.accessibilityLabel) \($0.value)" }
+            .joined(separator: ", ")
+        button.setAccessibilityLabel("StatsView, \(description)")
+    }
+
+    @objc private func togglePanel(_ sender: Any?) {
+        if panel?.isVisible == true {
+            hidePanel()
+        } else {
+            showPanel()
+        }
+    }
+
+    private func showPanel() {
+        guard let button = statusItem.button, let window = button.window else { return }
+
+        let controller: NSHostingController<DropdownContainerView>
+        if let hostingController {
+            controller = hostingController
+        } else {
+            let root = DropdownContainerView(monitor: monitor) { [weak self] in
+                self?.resizePanel()
+            }
+            let created = NSHostingController(rootView: root)
+            hostingController = created
+            controller = created
+        }
+
+        controller.view.layoutSubtreeIfNeeded()
+        let fitting = controller.view.fittingSize
+        guard fitting.width > 0, fitting.height > 0 else { return }
+        let size = NSSize(width: max(340, fitting.width), height: fitting.height)
+
+        let panel = self.panel ?? makePanel(controller: controller)
+        self.panel = panel
+        panel.setContentSize(size)
+        controller.view.frame = NSRect(origin: .zero, size: size)
+        positionPanel(panel, size: size, button: button, window: window)
+        NSApp.activate()
+        panel.makeKeyAndOrderFront(nil)
+        panel.makeKey()
+        installEventMonitors()
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
+            guard let self, self.panel?.isVisible == true, NSApp.isActive else { return }
+            self.panel?.makeKey()
+        }
+    }
+
+    private func installEventMonitors() {
+        removeEventMonitors()
+
+        outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(
+            matching: [.leftMouseDown, .rightMouseDown]
+        ) { [weak self] _ in
+            DispatchQueue.main.async {
+                guard let self, let panel = self.panel, panel.isVisible else { return }
+                if !panel.frame.contains(NSEvent.mouseLocation) {
+                    self.hidePanel()
+                }
+            }
+        }
+
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            if event.keyCode == 53, self?.panel?.isVisible == true {
+                self?.hidePanel()
+                return nil
+            }
+            return event
+        }
+    }
+
+    private func removeEventMonitors() {
+        if let outsideClickMonitor {
+            NSEvent.removeMonitor(outsideClickMonitor)
+            self.outsideClickMonitor = nil
+        }
+        if let keyMonitor {
+            NSEvent.removeMonitor(keyMonitor)
+            self.keyMonitor = nil
+        }
+    }
+
+    private func makePanel(controller: NSHostingController<DropdownContainerView>) -> DropdownPanel {
+        let panel = DropdownPanel(
+            contentRect: NSRect(x: 0, y: 0, width: 340, height: 300),
+            styleMask: [.borderless],
+            backing: .buffered,
+            defer: false
+        )
+        panel.contentViewController = controller
+        controller.view.wantsLayer = true
+        controller.view.layer?.backgroundColor = NSColor.clear.cgColor
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = false
+        panel.isMovable = false
+        panel.level = .popUpMenu
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        panel.hidesOnDeactivate = false
+        panel.isReleasedWhenClosed = false
+        panel.animationBehavior = .none
+        panel.onCancel = { [weak self] in
+            self?.hidePanel()
+        }
+        return panel
+    }
+
+    private func positionPanel(
+        _ panel: DropdownPanel,
+        size: NSSize,
+        button: NSStatusBarButton,
+        window: NSWindow
+    ) {
+        let buttonScreen = window.convertToScreen(button.convert(button.bounds, to: nil))
+        let screen = window.screen ?? NSScreen.main
+        let screenFrame = screen?.frame ?? buttonScreen
+
+        let rightEdge = min(buttonScreen.maxX + 8, screenFrame.maxX - 8)
+        let x = max(rightEdge - size.width, screenFrame.minX + 8)
+        let top = buttonScreen.minY
+        panel.setFrame(
+            NSRect(x: x, y: top - size.height, width: size.width, height: size.height),
+            display: true
+        )
+    }
+
+    private func resizePanel() {
+        guard let panel, panel.isVisible, let controller = hostingController else { return }
+        controller.view.layoutSubtreeIfNeeded()
+        let fitting = controller.view.fittingSize
+        guard fitting.width > 0, fitting.height > 0 else { return }
+        let size = NSSize(width: max(340, fitting.width), height: fitting.height)
+
+        let rightEdge = panel.frame.maxX
+        let top = panel.frame.maxY
+        panel.setContentSize(size)
+        controller.view.frame = NSRect(origin: .zero, size: size)
+        panel.setFrame(
+            NSRect(
+                x: rightEdge - size.width,
+                y: top - size.height,
+                width: size.width,
+                height: size.height
+            ),
+            display: true
+        )
+    }
+
+    private func hidePanel() {
+        removeEventMonitors()
+        panel?.orderOut(nil)
+        panel?.contentViewController = nil
+        panel = nil
+        hostingController = nil
+    }
+}

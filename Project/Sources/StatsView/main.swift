@@ -1,0 +1,31 @@
+import AppKit
+
+if CommandLine.arguments.contains("--dump") {
+    let sampler = SystemSampler()
+    _ = sampler.sample()
+    Thread.sleep(forTimeInterval: 1.0)
+    let snapshot = sampler.sample()
+
+    print("CPU gesamt: \(Format.percent(snapshot.cpuTotal))")
+    if let gpu = snapshot.gpu {
+        print("GPU: \(gpu.name) \(Format.percent(gpu.utilization))")
+    } else {
+        print("GPU: nicht verfügbar")
+    }
+    print("Kerne: \(snapshot.cores.map { Format.percent($0.usage) }.joined(separator: " "))")
+    print("RAM: \(Format.bytes(snapshot.memoryUsed)) von \(Format.bytes(snapshot.memoryTotal))")
+    print("Load: \(Format.loadAverage(snapshot))")
+    print("Prozessor: \(snapshot.cpuName)")
+    if let clock = snapshot.cpuBaseClock {
+        print("CPU-Takt (Basis): \(clock)")
+    }
+    print("Temperaturen: \(snapshot.temperatures.map { "\($0.label)=\(Format.temperature($0.value))" }.joined(separator: ", "))")
+    print("Leistung: \(snapshot.powerReadings.map { "\($0.label)=\(Format.watts($0.value))\($0.estimated ? " (ca.)" : "")" }.joined(separator: ", "))")
+    exit(0)
+}
+
+let application = NSApplication.shared
+let delegate = AppDelegate()
+application.delegate = delegate
+application.setActivationPolicy(.accessory)
+application.run()
