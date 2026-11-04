@@ -16,9 +16,10 @@ Leichtgewichtige macOS-Menüleisten-App für CPU-, GPU-, Temperatur- und Leistun
 
 ## Installation für Kolleg:innen
 
-1. `StatsView.zip` aus dem GitLab-Release herunterladen und entpacken.
-2. **StatsView.app** in den Ordner **Programme** ziehen.
-3. StatsView per Doppelklick starten.
+1. Repository klonen.
+2. `StatsView-1.0.0.dmg` im Projektordner öffnen.
+3. **StatsView.app** in den Ordner **Programme** ziehen.
+4. StatsView per Doppelklick starten.
 
 Beim ersten Start blockiert macOS die App, weil sie nicht notarisiert ist. Einmalig bestätigen:
 
@@ -29,8 +30,7 @@ Beim ersten Start blockiert macOS die App, weil sie nicht notarisiert ist. Einma
 Danach startet StatsView bei jedem Doppelklick normal. Die App erscheint nur in der
 Menüleiste, nicht im Dock.
 
-Alternativ gibt es das DMG mit einer Programme-Verknüpfung. ZIP ist für die einmalige
-Bestätigung meist der unkompliziertere Weg, weil macOS das DMG selbst ebenfalls prüfen kann.
+Das DMG liegt direkt im Repository, damit nach dem Klonen kein Release-Download nötig ist.
 
 ### Optional: Notarisierung
 
@@ -41,7 +41,8 @@ sind vorbereitet (siehe unten).
 
 ## Projektstruktur
 
-- `StatsView.app`, `StatsView.zip`, `StatsView-1.0.0.dmg` – fertige Builds im Projektordner
+- `StatsView-1.0.0.dmg` – installierbares DMG (im Repository)
+- `StatsView.app`, `StatsView.zip` – lokale Build-Artefakte
 - `Project/` – Quellcode, `Info.plist`, `Package.swift`, Icon und Build-Skripte
 - `README.md`, `.gitignore` – Repository-Metadaten
 
@@ -99,16 +100,13 @@ NOTARY_PROFILE="StatsViewNotary" \
 Das Skript signiert die App mit Hardened Runtime, erzeugt das DMG, notarisiert es und
 stapelt das Ticket. Danach funktioniert der Doppelklick auf anderen Macs ohne Rückfrage.
 
-## GitLab-Release
+## DMG aktualisieren
 
-1. Version in `Project/Info.plist` (`CFBundleShortVersionString`) anpassen.
+1. Optional die Version in `Project/Info.plist` (`CFBundleShortVersionString`) anpassen.
 2. `./Project/Scripts/package.sh` ausführen.
-3. In GitLab einen Tag (z. B. `v1.0.0`) und ein Release anlegen.
-4. `StatsView.zip` (empfohlen) und optional `StatsView-1.0.0.dmg` als Release-Assets hochladen.
+3. Das neue `StatsView-<version>.dmg` committen und pushen.
 
-Ein macOS-Runner ist nur nötig, wenn der Build automatisiert in GitLab CI laufen soll.
-Für die Notarisierung müssen Zertifikat und Notary-Zugangsdaten als geschützte CI-Variablen
-hinterlegt werden.
+Ein GitLab-Release ist dafür nicht nötig; das DMG wird direkt aus dem Repository geöffnet.
 
 ## Hinweise
 
