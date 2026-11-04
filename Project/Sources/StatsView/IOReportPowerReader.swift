@@ -98,9 +98,17 @@ final class IOReportPowerReader {
 
         let now = ProcessInfo.processInfo.systemUptime
         var energies: [String: Double] = [:]
+        let channelsArray = channelList as CFArray
+        let channelCount = CFArrayGetCount(channelsArray)
 
-        for index in 0..<channelList.count {
-            let item = unsafeBitCast(channelList[index], to: CFDictionary.self)
+        for index in 0..<channelCount {
+            guard let rawItem = CFArrayGetValueAtIndex(channelsArray, index) else {
+                continue
+            }
+            let item = Unmanaged<CFDictionary>
+                .fromOpaque(rawItem)
+                .takeUnretainedValue()
+
             guard let group = getGroup(item)?.takeUnretainedValue() as? String,
                   group == "Energy Model",
                   let name = getName(item)?.takeUnretainedValue() as? String,
