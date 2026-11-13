@@ -341,29 +341,17 @@ struct DashboardView: View {
 
     private var memoryCard: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
+            HStack(alignment: .firstTextBaseline) {
                 Text("Arbeitsspeicher")
                     .font(.caption.weight(.medium))
-
-                if snapshot.memoryPressure != .unknown {
-                    HStack(spacing: 4) {
-                        Circle()
-                            .fill(memoryBarColor)
-                            .frame(width: 6, height: 6)
-                        Text(snapshot.memoryPressure.title)
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                    }
-                    .accessibilityLabel("Speicherdruck: \(snapshot.memoryPressure.title)")
-                }
-
-                Spacer(minLength: 4)
+                Spacer()
                 Text(memoryText)
                     .font(.caption2)
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
             }
             Bar(fraction: snapshot.memoryFraction, color: memoryBarColor)
+                .accessibilityLabel("Speicherdruck: \(snapshot.memoryPressure.title)")
         }
         .padding(10)
         .background(cardBackground)
