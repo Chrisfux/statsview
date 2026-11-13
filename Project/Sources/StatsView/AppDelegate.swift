@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var cancellables = Set<AnyCancellable>()
     private var keyMonitor: Any?
     private var workspaceObserver: NSObjectProtocol?
+    private var resignObserver: NSObjectProtocol?
     private var sleepObservers: [NSObjectProtocol] = []
     private var lastMenuBarMetrics: [MenuBarMetric]?
     private var lastMenuBarAccessibility: String?
@@ -31,7 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                   app.processIdentifier != ProcessInfo.processInfo.processIdentifier else {
                 return
             }
-            self?.hidePanel()
+            self?.hidePanel(sample: false)
         }
 
         let center = NSWorkspace.shared.notificationCenter
@@ -42,6 +43,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             )
         }
+
+        resignObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didResignActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.hidePanel(sample: false)
+        }
     }
 
     deinit {
@@ -51,6 +60,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         if let workspaceObserver {
             center.removeObserver(workspaceObserver)
+        }
+        if let resignObserver {
+            NotificationCenter.default.removeObserver(resignObserver)
         }
     }
 

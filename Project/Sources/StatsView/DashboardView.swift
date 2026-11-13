@@ -350,7 +350,7 @@ struct DashboardView: View {
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
             }
-            Bar(fraction: snapshot.memoryFraction, color: .green)
+            Bar(fraction: snapshot.memoryFraction, color: memoryBarColor)
         }
         .padding(10)
         .background(cardBackground)
@@ -359,6 +359,17 @@ struct DashboardView: View {
     private var memoryText: String {
         guard snapshot.memoryTotal > 0 else { return "–" }
         return "\(Format.bytes(snapshot.memoryUsed)) von \(Format.bytes(snapshot.memoryTotal))"
+    }
+
+    private var memoryBarColor: Color {
+        let fraction = snapshot.memoryFraction
+        if fraction >= 0.8 {
+            return .red
+        }
+        if fraction >= 0.6 {
+            return .orange
+        }
+        return .green
     }
 
     private var coreGrid: some View {
