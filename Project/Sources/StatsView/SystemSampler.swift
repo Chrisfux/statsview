@@ -115,6 +115,7 @@ final class SystemSampler {
             let memory = sampleMemory()
             snapshot.memoryUsed = memory.used
             snapshot.memoryTotal = memory.total
+            snapshot.memoryPressure = memory.pressure
         }
 
         if scope.needsLoadAverage {
@@ -353,7 +354,7 @@ final class SystemSampler {
         return (total, cores)
     }
 
-    private func sampleMemory() -> (used: UInt64, total: UInt64) {
+    private func sampleMemory() -> (used: UInt64, total: UInt64, pressure: MemoryPressure) {
         let total = ProcessInfo.processInfo.physicalMemory
         var stats = vm_statistics64_data_t()
         var count = mach_msg_type_number_t(
@@ -367,7 +368,7 @@ final class SystemSampler {
         }
 
         guard result == KERN_SUCCESS else {
-            return (0, total)
+            return (0, total, .unknown)
         }
 
         let internalPages = UInt64(stats.internal_page_count)
@@ -376,7 +377,28 @@ final class SystemSampler {
         let wiredPages = UInt64(stats.wire_count)
         let compressedPages = UInt64(stats.compressor_page_count)
         let used = min((appPages + wiredPages + compressedPages) * pageSize, total)
-        return (used, total)
+        return (used, total, Self.memoryPressure())
+    }
+
+    private static func memoryPressure() -> MemoryPressure {
+        var level: Int32 = 0
+        var size = MemoryLayout<Int32>.size
+        guard sysctlbyname(
+            "kern.memorystatus_vm_pressure_level",
+            &level,
+            &size,
+            nil,
+            0
+        ) == 0 else {
+            return .unknown
+        }
+
+        switch level {
+        case 1: return .normal
+        case 2: return .warning
+        case 4: return .critical
+        default: return level >= 4 ? .critical : (level >= 2 ? .warning : .normal)
+        }
     }
 
     private func sampleLoad() -> (Double, Double, Double) {

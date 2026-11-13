@@ -37,6 +37,22 @@ struct CoreLoad: Identifiable {
     let usage: Double
 }
 
+enum MemoryPressure: Equatable {
+    case normal
+    case warning
+    case critical
+    case unknown
+
+    var title: String {
+        switch self {
+        case .normal: return "Normal"
+        case .warning: return "Warnung"
+        case .critical: return "Kritisch"
+        case .unknown: return "–"
+        }
+    }
+}
+
 
 struct MenuBarMetric: Equatable {
     let label: String
@@ -85,6 +101,7 @@ struct SystemSnapshot {
     var gpu: GPUSample?
     var memoryUsed: UInt64 = 0
     var memoryTotal: UInt64 = 0
+    var memoryPressure: MemoryPressure = .unknown
     var load1: Double = 0
     var load5: Double = 0
     var load15: Double = 0

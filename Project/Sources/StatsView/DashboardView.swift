@@ -341,10 +341,23 @@ struct DashboardView: View {
 
     private var memoryCard: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text("Arbeitsspeicher")
                     .font(.caption.weight(.medium))
-                Spacer()
+
+                if snapshot.memoryPressure != .unknown {
+                    HStack(spacing: 4) {
+                        Circle()
+                            .fill(memoryBarColor)
+                            .frame(width: 6, height: 6)
+                        Text(snapshot.memoryPressure.title)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    .accessibilityLabel("Speicherdruck: \(snapshot.memoryPressure.title)")
+                }
+
+                Spacer(minLength: 4)
                 Text(memoryText)
                     .font(.caption2)
                     .monospacedDigit()
@@ -362,14 +375,23 @@ struct DashboardView: View {
     }
 
     private var memoryBarColor: Color {
-        let fraction = snapshot.memoryFraction
-        if fraction >= 0.8 {
-            return .red
-        }
-        if fraction >= 0.6 {
+        switch snapshot.memoryPressure {
+        case .normal:
+            return .green
+        case .warning:
             return .orange
+        case .critical:
+            return .red
+        case .unknown:
+            let fraction = snapshot.memoryFraction
+            if fraction >= 0.8 {
+                return .red
+            }
+            if fraction >= 0.6 {
+                return .orange
+            }
+            return .green
         }
-        return .green
     }
 
     private var coreGrid: some View {
