@@ -174,6 +174,9 @@ struct DashboardView: View {
         if let power = snapshot.systemPower {
             parts.append(Format.watts(power))
         }
+        if let charging = snapshot.chargingPower {
+            parts.append("Laden \(Format.watts(charging))")
+        }
         guard !parts.isEmpty else { return "" }
         return "System " + parts.joined(separator: " · ")
     }
@@ -233,6 +236,13 @@ struct DashboardView: View {
                         title: "GPU",
                         value: snapshot.gpuPower.map(Format.watts) ?? "–"
                     )
+                    if let charging = snapshot.chargingPower {
+                        summaryDivider
+                        SummaryCell(
+                            title: "Laden",
+                            value: Format.watts(charging)
+                        )
+                    }
                 }
                 .padding(.vertical, 8)
                 .background(cardBackground)

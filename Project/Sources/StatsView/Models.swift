@@ -54,22 +54,31 @@ enum MemoryPressure: Equatable {
 }
 
 
+enum MenuBarMetricGroup: Equatable {
+    case usage
+    case thermal
+    case power
+}
+
 struct MenuBarMetric: Equatable {
     let label: String
     let symbolName: String?
     let value: String
     let accessibilityLabel: String
+    let group: MenuBarMetricGroup
 
     init(
         label: String = "",
         symbolName: String? = nil,
         value: String,
-        accessibilityLabel: String? = nil
+        accessibilityLabel: String? = nil,
+        group: MenuBarMetricGroup = .usage
     ) {
         self.label = label
         self.symbolName = symbolName
         self.value = value
         self.accessibilityLabel = accessibilityLabel ?? label
+        self.group = group
     }
 }
 
@@ -117,6 +126,10 @@ struct SystemSnapshot {
     var displayPower: Double?
     var displayPowerEstimated: Bool = false
     var powerReadings: [PowerReading] = []
+    var isCharging: Bool = false
+    var chargingPower: Double?
+    var adapterPower: Double?
+    var fanPercent: Double?
     var timestamp: Date = .distantPast
 
     var isReady: Bool { timestamp != .distantPast }

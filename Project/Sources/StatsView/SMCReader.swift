@@ -270,6 +270,16 @@ final class SMCReader {
         }
     }
 
+    func sampleFanPercent() -> Double? {
+        guard isOpen else { return nil }
+        guard let actual = readRawValue(key: "F0Ac"),
+              let maximum = readRawValue(key: "F0Mx"),
+              maximum > 0 else {
+            return nil
+        }
+        return min(max(actual / maximum * 100, 0), 100)
+    }
+
     func samplePower(scope: SMCPowerScope = .full) -> SMCPowerSample {
         guard isOpen else { return .empty }
 

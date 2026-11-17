@@ -21,6 +21,12 @@ if CommandLine.arguments.contains("--dump") {
     }
     print("Temperaturen: \(snapshot.temperatures.map { "\($0.label)=\(Format.temperature($0.value))" }.joined(separator: ", "))")
     print("Leistung: \(snapshot.powerReadings.map { "\($0.label)=\(Format.watts($0.value))\($0.estimated ? " (ca.)" : "")" }.joined(separator: ", "))")
+    if let adapter = snapshot.adapterPower {
+        print("Netzteil-Eingang: \(Format.watts(adapter))")
+    }
+    if let fan = snapshot.fanPercent {
+        print("Lüfter: \(Format.percent(fan))")
+    }
     exit(0)
 }
 

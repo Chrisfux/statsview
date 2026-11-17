@@ -94,53 +94,87 @@ final class SystemMonitor: ObservableObject {
         let systemTemperature = snapshot.systemTemperature.map(Format.temperatureCompact) ?? "–"
         let power = snapshot.systemPower.map(Format.wattsCompact) ?? "–"
 
+        var metrics: [MenuBarMetric]
+
         switch level {
         case .minimal:
-            return [
+            metrics = [
                 MenuBarMetric(label: "CPU", value: cpu),
                 MenuBarMetric(
                     symbolName: "thermometer.medium",
                     value: systemTemperature,
-                    accessibilityLabel: "Systemtemperatur"
+                    accessibilityLabel: "Systemtemperatur",
+                    group: .thermal
                 ),
                 MenuBarMetric(
                     symbolName: "bolt.fill",
                     value: power,
-                    accessibilityLabel: "Leistung"
+                    accessibilityLabel: "Leistung",
+                    group: .power
                 )
             ]
         case .standard:
-            return [
+            metrics = [
                 MenuBarMetric(label: "CPU", value: cpu),
                 MenuBarMetric(label: "GPU", value: gpu),
                 MenuBarMetric(
                     symbolName: "thermometer.medium",
                     value: cpuTemperature,
-                    accessibilityLabel: "Temperatur"
+                    accessibilityLabel: "Temperatur",
+                    group: .thermal
                 ),
                 MenuBarMetric(
                     symbolName: "bolt.fill",
                     value: power,
-                    accessibilityLabel: "Leistung"
+                    accessibilityLabel: "Leistung",
+                    group: .power
                 )
             ]
         case .detailed:
-            return [
+            metrics = [
                 MenuBarMetric(label: "CPU", value: cpu),
                 MenuBarMetric(label: "GPU", value: gpu),
-                MenuBarMetric(label: "RAM", value: ram),
+                MenuBarMetric(label: "RAM", value: ram)
+            ] + fanMetric + [
                 MenuBarMetric(
                     symbolName: "thermometer.medium",
                     value: cpuTemperature,
-                    accessibilityLabel: "Temperatur"
+                    accessibilityLabel: "Temperatur",
+                    group: .thermal
                 ),
                 MenuBarMetric(
                     symbolName: "bolt.fill",
                     value: power,
-                    accessibilityLabel: "Leistung"
+                    accessibilityLabel: "Leistung",
+                    group: .power
                 )
             ]
         }
+
+        if let adapter = snapshot.adapterPower, adapter > 0.5 {
+            metrics.append(
+                MenuBarMetric(
+                    symbolName: "powerplug.fill",
+                    value: Format.wattsCompact(adapter),
+                    accessibilityLabel: "Netzteil-Eingangsleistung",
+                    group: .power
+                )
+            )
+        }
+
+        return metrics
+    }
+
+    private var fanMetric: [MenuBarMetric] {
+        guard let fan = snapshot.fanPercent else { return [] }
+        return [
+            MenuBarMetric(
+                symbolName: "fanblades.fill",
+                value: Format.percent(fan),
+                accessibilityLabel: "Lüftergeschwindigkeit",
+                group: .thermal
+            )
+        ]
     }
 
     static func intervalLabel(_ value: Double) -> String {

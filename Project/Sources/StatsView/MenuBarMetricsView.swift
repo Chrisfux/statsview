@@ -44,8 +44,20 @@ final class MenuBarMetricsView: NSView {
 
         let half = bounds.height / 2
         var x = Self.sidePadding
+        var previousGroup: MenuBarMetricGroup?
 
         for metric in metrics {
+            if let previousGroup, previousGroup != metric.group {
+                NSColor.labelColor.withAlphaComponent(0.20).setFill()
+                NSRect(
+                    x: floor(x - Self.gap / 2),
+                    y: 3,
+                    width: 1,
+                    height: bounds.height - 6
+                ).fill()
+            }
+            previousGroup = metric.group
+
             if let symbolName = metric.symbolName {
                 drawSymbol(
                     symbolName,

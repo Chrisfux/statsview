@@ -11,6 +11,7 @@ struct SamplingScope {
     var needsCoreLoads: Bool
     var needsDisplayPower: Bool
     var needsDetailedReadings: Bool
+    var needsFan: Bool
     var temperatureScope: SMCTemperatureScope
     var powerScope: SMCPowerScope
 
@@ -21,6 +22,7 @@ struct SamplingScope {
         needsCoreLoads: true,
         needsDisplayPower: true,
         needsDetailedReadings: true,
+        needsFan: true,
         temperatureScope: .full,
         powerScope: .full
     )
@@ -35,6 +37,7 @@ struct SamplingScope {
                 needsCoreLoads: false,
                 needsDisplayPower: false,
                 needsDetailedReadings: false,
+                needsFan: false,
                 temperatureScope: .system,
                 powerScope: .system
             )
@@ -46,6 +49,7 @@ struct SamplingScope {
                 needsCoreLoads: false,
                 needsDisplayPower: false,
                 needsDetailedReadings: false,
+                needsFan: false,
                 temperatureScope: .cpu,
                 powerScope: .system
             )
@@ -57,6 +61,7 @@ struct SamplingScope {
                 needsCoreLoads: false,
                 needsDisplayPower: false,
                 needsDetailedReadings: false,
+                needsFan: true,
                 temperatureScope: .cpu,
                 powerScope: .system
             )
@@ -127,6 +132,12 @@ final class SystemSampler {
 
         snapshot.cpuName = cpuName
         snapshot.cpuBaseClock = cpuBaseClock
+
+        let battery = sampleBatteryPower()
+        snapshot.isCharging = battery.isCharging
+        snapshot.chargingPower = battery.chargingWatts
+        snapshot.adapterPower = battery.adapterWatts
+        snapshot.fanPercent = scope.needsFan ? smcReader?.sampleFanPercent() : nil
 
         let temperatures = smcReader?.sampleTemperatures(scope: scope.temperatureScope) ?? .empty
         snapshot.cpuTemperature = temperatures.cpu
@@ -243,7 +254,71 @@ final class SystemSampler {
         if let system = snapshot.systemPower {
             readings.append(PowerReading(id: "system", label: "System", value: system, estimated: false))
         }
+        if let charging = snapshot.chargingPower {
+            readings.append(PowerReading(id: "charging", label: "Laden", value: charging, estimated: false))
+        }
         return readings
+    }
+
+    private func sampleBatteryPower() -> (
+        isCharging: Bool,
+        chargingWatts: Double?,
+        adapterWatts: Double?
+    ) {
+        let service = IOServiceGetMatchingService(
+            kIOMainPortDefault,
+            IOServiceMatching("AppleSmartBattery")
+        )
+        guard service != 0 else { return (false, nil, nil) }
+        defer { IOObjectRelease(service) }
+
+        func property(_ key: String) -> Any? {
+            IORegistryEntryCreateCFProperty(
+                service,
+                key as CFString,
+                kCFAllocatorDefault,
+                0
+            )?.takeRetainedValue()
+        }
+
+        func number(_ key: String) -> NSNumber? {
+            property(key) as? NSNumber
+        }
+
+        let externalConnected = number("ExternalConnected")?.boolValue ?? false
+        guard externalConnected else {
+            return (false, nil, nil)
+        }
+
+        let telemetry = property("PowerTelemetryData") as? [String: Any]
+        func telemetryNumber(_ key: String) -> NSNumber? {
+            telemetry?[key] as? NSNumber
+        }
+
+        let adapterWatts: Double?
+        if let milliwatts = telemetryNumber("SystemPowerIn")?.doubleValue {
+            adapterWatts = milliwatts / 1_000.0
+        } else if let microvolts = telemetryNumber("SystemVoltageIn")?.doubleValue,
+                  let milliamps = telemetryNumber("SystemCurrentIn")?.doubleValue {
+            adapterWatts = microvolts * milliamps / 1_000_000.0
+        } else {
+            adapterWatts = nil
+        }
+
+        let isCharging = number("IsCharging")?.boolValue ?? false
+        guard isCharging else {
+            return (false, nil, adapterWatts)
+        }
+
+        guard let voltage = number("Voltage")?.doubleValue,
+              voltage > 0,
+              let current = number("InstantAmperage")?.doubleValue
+                ?? number("Amperage")?.doubleValue else {
+            return (true, nil, adapterWatts)
+        }
+
+        let watts = abs(current) * voltage / 1_000_000.0
+        return (true, watts > 0.05 ? watts : nil, adapterWatts)
     }
 
     private func estimatedDisplayPower() -> Double? {
@@ -410,9 +485,105 @@ final class SystemSampler {
         return (values[0], values[1], values[2])
     }
 
+    private typealias DisplayServicePortFn = @convention(c) (UInt32) -> io_service_t
+
+    private static let displayServicePort: DisplayServicePortFn? = {
+        guard let handle = dlopen(
+            "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics",
+            RTLD_NOW
+        ), let symbol = dlsym(handle, "CGDisplayIOServicePort") else {
+            return nil
+        }
+        return unsafeBitCast(symbol, to: DisplayServicePortFn.self)
+    }()
+
+    private struct DisplayGPU {
+        let model: String
+        let isMain: Bool
+    }
+
     private struct RawGPU {
         let id: UInt64
         let sample: GPUSample
+    }
+
+    private static func normalizedGPUName(_ name: String) -> String {
+        name.lowercased()
+            .replacingOccurrences(of: "(r)", with: "")
+            .replacingOccurrences(of: "(tm)", with: "")
+            .filter { $0.isLetter || $0.isNumber }
+    }
+
+    private func parentModel(of entry: io_registry_entry_t) -> String? {
+        var current = entry
+        var ownsCurrent = false
+        defer {
+            if ownsCurrent {
+                IOObjectRelease(current)
+            }
+        }
+
+        for _ in 0..<8 {
+            if let value = IORegistryEntryCreateCFProperty(
+                current,
+                "model" as CFString,
+                kCFAllocatorDefault,
+                0
+            )?.takeRetainedValue() {
+                if let data = value as? Data,
+                   let text = String(data: data, encoding: .utf8) {
+                    return text.trimmingCharacters(in: CharacterSet(charactersIn: "\0"))
+                }
+                if let text = value as? String {
+                    return text
+                }
+            }
+
+            var parent: io_registry_entry_t = 0
+            guard IORegistryEntryGetParentEntry(
+                current,
+                kIOServicePlane,
+                &parent
+            ) == KERN_SUCCESS else {
+                break
+            }
+            if ownsCurrent {
+                IOObjectRelease(current)
+            }
+            current = parent
+            ownsCurrent = true
+        }
+
+        return nil
+    }
+
+    private func activeDisplayGPUModels() -> [DisplayGPU] {
+        guard let displayServicePort = Self.displayServicePort else { return [] }
+
+        var count: UInt32 = 0
+        guard CGGetActiveDisplayList(0, nil, &count) == .success, count > 0 else {
+            return []
+        }
+
+        var displays = [CGDirectDisplayID](repeating: 0, count: Int(count))
+        guard CGGetActiveDisplayList(count, &displays, &count) == .success else {
+            return []
+        }
+
+        var result: [DisplayGPU] = []
+        for display in displays {
+            let service = displayServicePort(display)
+            guard service != 0 else { continue }
+            defer { IOObjectRelease(service) }
+            guard let model = parentModel(of: service) else { continue }
+            result.append(
+                DisplayGPU(
+                    model: Self.normalizedGPUName(model),
+                    isMain: CGDisplayIsMain(display) != 0
+                )
+            )
+        }
+        return result
     }
 
     private func sampleGPU() -> GPUSample? {
@@ -460,17 +631,54 @@ final class SystemSampler {
 
         guard !gpus.isEmpty else { return nil }
 
-        var chosen = gpus.max { $0.sample.utilization < $1.sample.utilization }
+        var chosen: RawGPU?
 
-        if let candidate = chosen, candidate.sample.utilization < 1 {
-            if let lastID = lastActiveGPUID,
-               let last = gpus.first(where: { $0.id == lastID }) {
+        let displayGPUs = activeDisplayGPUModels()
+        if !displayGPUs.isEmpty {
+            let counts = Dictionary(grouping: displayGPUs, by: \.model)
+                .mapValues(\.count)
+            let maxCount = counts.values.max() ?? 0
+            let topModels = Set(
+                counts.filter { $0.value == maxCount }.map(\.key)
+            )
+
+            let matched = gpus.filter {
+                topModels.contains(Self.normalizedGPUName($0.sample.name))
+            }
+
+            if matched.count == 1 {
+                chosen = matched[0]
+            } else if !matched.isEmpty {
+                if let busiest = matched.max(by: {
+                    $0.sample.utilization < $1.sample.utilization
+                }), busiest.sample.utilization > 0 {
+                    chosen = busiest
+                } else if let mainModel = displayGPUs.first(where: \.isMain)?.model,
+                          let mainGPU = matched.first(where: {
+                              Self.normalizedGPUName($0.sample.name) == mainModel
+                          }) {
+                    chosen = mainGPU
+                } else {
+                    chosen = matched.first
+                }
+            }
+        }
+
+        if chosen == nil {
+            if let busiest = gpus.max(by: {
+                $0.sample.utilization < $1.sample.utilization
+            }), busiest.sample.utilization >= 1 {
+                chosen = busiest
+            } else if let lastID = lastActiveGPUID,
+                      let last = gpus.first(where: { $0.id == lastID }) {
                 chosen = last
             } else if let integrated = gpus.first(where: {
                 let name = $0.sample.name.lowercased()
                 return name.contains("intel") || name.contains("apple")
             }) {
                 chosen = integrated
+            } else {
+                chosen = gpus.first
             }
         }
 
@@ -482,23 +690,25 @@ final class SystemSampler {
     }
 
     private func gpuUtilization(_ statistics: [String: Any]) -> Double {
-        let primaryKeys = [
-            "Device Utilization %",
-            "GPU Activity(%)",
-            "Device Utilization % at cur p-state"
-        ]
+        let device = number(statistics, "Device Utilization %")
+        let activity = number(statistics, "GPU Activity(%)")
+        let pstate = number(statistics, "Device Utilization % at cur p-state")
 
-        for key in primaryKeys {
-            if let value = number(statistics, key) {
-                return min(max(value, 0), 100)
-            }
+        let primary = [device, activity, pstate]
+            .compactMap { $0 }
+            .filter { $0 > 0 }
+            .max()
+
+        if let primary {
+            return min(max(primary, 0), 100)
         }
 
         let unitValues = statistics.keys
             .filter { $0.hasPrefix("Device Unit ") && $0.hasSuffix("Utilization %") }
             .compactMap { number(statistics, $0) }
 
-        return min(max(unitValues.max() ?? 0, 0), 100)
+        let fallback = [device ?? 0, activity ?? 0, pstate ?? 0, unitValues.max() ?? 0].max() ?? 0
+        return min(max(fallback, 0), 100)
     }
 
     private func gpuMemory(_ statistics: [String: Any], vramTotal: UInt64?) -> (used: UInt64?, total: UInt64?) {
