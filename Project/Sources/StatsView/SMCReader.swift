@@ -26,12 +26,14 @@ struct SMCPowerSample {
 }
 
 enum SMCTemperatureScope {
+    case none
     case cpu
     case system
     case full
 }
 
 enum SMCPowerScope {
+    case none
     case system
     case full
 }
@@ -168,7 +170,7 @@ final class SMCReader {
     }
 
     func sampleTemperatures(scope: SMCTemperatureScope = .full) -> SMCTemperatureSample {
-        guard isOpen else { return .empty }
+        guard isOpen, scope != .none else { return .empty }
 
         var values: [String: Double] = [:]
         values.reserveCapacity(sensors.count)
@@ -209,6 +211,8 @@ final class SMCReader {
             ?? values["TN0P"]
 
         switch scope {
+        case .none:
+            return .empty
         case .cpu:
             return SMCTemperatureSample(
                 cpu: cpu,
@@ -255,6 +259,8 @@ final class SMCReader {
 
     private func shouldRead(_ sensor: Sensor, scope: SMCTemperatureScope) -> Bool {
         switch scope {
+        case .none:
+            return false
         case .cpu:
             return sensor.role == .cpuProximity
                 || sensor.role == .cpuCore
@@ -281,7 +287,7 @@ final class SMCReader {
     }
 
     func samplePower(scope: SMCPowerScope = .full) -> SMCPowerSample {
-        guard isOpen else { return .empty }
+        guard isOpen, scope != .none else { return .empty }
 
         var values: [String: Double] = [:]
         values.reserveCapacity(powerSensors.count)

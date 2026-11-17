@@ -26,7 +26,7 @@ struct DashboardView: View {
             if showSettings {
                 settingsContent
             } else {
-                content
+                detailedContent
             }
         }
         .padding(16)
@@ -77,21 +77,8 @@ struct DashboardView: View {
 
                 Spacer()
             } else {
-                HStack(spacing: 6) {
-                    Text("StatsView")
-                        .font(.system(size: 16, weight: .semibold))
-
-                    Text(monitor.level.shortTitle)
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(
-                            Capsule()
-                                .fill(Color.primary.opacity(0.07))
-                        )
-                        .accessibilityLabel("Aktueller Modus: \(monitor.level.title)")
-                }
+                Text("StatsView")
+                    .font(.system(size: 16, weight: .semibold))
 
                 Spacer()
 
@@ -111,141 +98,6 @@ struct DashboardView: View {
                 }
                 .buttonStyle(.plain)
                 .help("Einstellungen")
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var content: some View {
-        switch monitor.level {
-        case .minimal:
-            minimalContent
-        case .standard:
-            standardContent
-        case .detailed:
-            detailedContent
-        }
-    }
-
-    // MARK: - Minimal
-
-    private var minimalContent: some View {
-        VStack(spacing: 10) {
-            ZStack {
-                Circle()
-                    .stroke(Color.primary.opacity(0.08), lineWidth: 12)
-
-                Circle()
-                    .trim(from: 0, to: min(max(snapshot.cpuTotal / 100, 0), 1))
-                    .stroke(
-                        AngularGradient(
-                            colors: [.cyan, .blue, .cyan],
-                            center: .center
-                        ),
-                        style: StrokeStyle(lineWidth: 12, lineCap: .round)
-                    )
-                    .rotationEffect(.degrees(-90))
-
-                Text(snapshot.isReady ? Format.percent(snapshot.cpuTotal) : "–")
-                    .font(.system(size: 30, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
-            }
-            .frame(width: 122, height: 122)
-
-            Text("CPU-Auslastung (gesamt)")
-                .font(.subheadline.weight(.medium))
-
-            if !systemSummary.isEmpty {
-                Text(systemSummary)
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 2)
-    }
-
-    private var systemSummary: String {
-        var parts: [String] = []
-        if let temperature = snapshot.systemTemperature {
-            parts.append(Format.temperature(temperature))
-        }
-        if let power = snapshot.systemPower {
-            parts.append(Format.watts(power))
-        }
-        if let charging = snapshot.chargingPower {
-            parts.append("Laden \(Format.watts(charging))")
-        }
-        guard !parts.isEmpty else { return "" }
-        return "System " + parts.joined(separator: " · ")
-    }
-
-    // MARK: - Standard
-
-    private var standardContent: some View {
-        VStack(spacing: 10) {
-            HStack(spacing: 10) {
-                MetricCard(
-                    title: "CPU",
-                    value: snapshot.isReady ? snapshot.cpuTotal : nil,
-                    color: .blue,
-                    detail: coreSummary
-                )
-                MetricCard(
-                    title: "GPU",
-                    value: snapshot.isReady ? snapshot.gpu?.utilization : nil,
-                    color: .purple,
-                    detail: snapshot.gpu?.name
-                )
-            }
-
-            memoryCard
-
-            VStack(alignment: .leading, spacing: 6) {
-                sectionTitle("Temperaturen")
-                HStack(spacing: 0) {
-                    SummaryCell(
-                        title: "CPU",
-                        value: snapshot.cpuTemperature.map(Format.temperature) ?? "–"
-                    )
-                    summaryDivider
-                    SummaryCell(
-                        title: "GPU",
-                        value: snapshot.gpuTemperature.map(Format.temperature) ?? "–"
-                    )
-                    summaryDivider
-                    SummaryCell(
-                        title: "System",
-                        value: snapshot.systemTemperature.map(Format.temperature) ?? "–"
-                    )
-                }
-                .padding(.vertical, 8)
-                .background(cardBackground)
-            }
-
-            VStack(alignment: .leading, spacing: 6) {
-                sectionTitle("Leistung")
-                HStack(spacing: 0) {
-                    SummaryCell(
-                        title: "CPU",
-                        value: snapshot.cpuPower.map(Format.watts) ?? "–"
-                    )
-                    summaryDivider
-                    SummaryCell(
-                        title: "GPU",
-                        value: snapshot.gpuPower.map(Format.watts) ?? "–"
-                    )
-                    if let charging = snapshot.chargingPower {
-                        summaryDivider
-                        SummaryCell(
-                            title: "Laden",
-                            value: Format.watts(charging)
-                        )
-                    }
-                }
-                .padding(.vertical, 8)
-                .background(cardBackground)
             }
         }
     }
@@ -473,11 +325,6 @@ struct DashboardView: View {
             .foregroundStyle(.secondary)
     }
 
-    private var summaryDivider: some View {
-        Divider()
-            .frame(height: 30)
-    }
-
     private var cardBackground: some View {
         RoundedRectangle(cornerRadius: 10, style: .continuous)
             .fill(Color.primary.opacity(0.055))
@@ -488,14 +335,26 @@ struct DashboardView: View {
     private var settingsContent: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 6) {
-                sectionTitle("Anzeige")
-                Picker("Detailgrad", selection: $monitor.level) {
-                    ForEach(DetailLevel.allCases) { level in
-                        Text(level.shortTitle).tag(level)
-                    }
+                sectionTitle("Top-Leiste")
+                ForEach(TopBarElement.allCases) { element in
+                    Toggle(
+                        element.title,
+                        isOn: Binding(
+                            get: { monitor.topBarElements.contains(element) },
+                            set: { monitor.setTopBarElement(element, enabled: $0) }
+                        )
+                    )
+                    .font(.caption)
+                    .toggleStyle(.switch)
+                    .disabled(
+                        monitor.topBarElements.count == 1
+                            && monitor.topBarElements.contains(element)
+                    )
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
+                Text("Das Dropdown zeigt immer die Detailansicht. Mindestens ein Element muss sichtbar bleiben.")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             VStack(alignment: .leading, spacing: 6) {
@@ -581,23 +440,6 @@ private enum SettingsAlert: Identifiable {
         case .confirmUninstall: return "confirmUninstall"
         case .error(let message): return "error-\(message)"
         }
-    }
-}
-
-private struct SummaryCell: View {
-    let title: String
-    let value: String
-
-    var body: some View {
-        VStack(spacing: 2) {
-            Text(title)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-            Text(value)
-                .font(.system(size: 15, weight: .semibold, design: .rounded))
-                .monospacedDigit()
-        }
-        .frame(maxWidth: .infinity)
     }
 }
 

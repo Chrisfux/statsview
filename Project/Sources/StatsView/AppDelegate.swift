@@ -82,7 +82,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func bindMonitor() {
-        Publishers.CombineLatest(monitor.$snapshot, monitor.$level)
+        Publishers.CombineLatest(monitor.$snapshot, monitor.$topBarElements)
             .receive(on: RunLoop.main)
             .sink { [weak self] _, _ in
                 guard let self else { return }
@@ -215,7 +215,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let screen = window.screen ?? NSScreen.main
         let screenFrame = screen?.frame ?? buttonScreen
 
-        let rightEdge = min(buttonScreen.maxX + 8, screenFrame.maxX - 8)
+        // Fixed offset from the status item's right edge. The arrow is ~53 pt
+        // from the panel's right edge, so it sits ~23 pt inside the status item
+        // even when only one 38 pt metric is visible. Keeping this offset fixed
+        // prevents the panel from jumping when metrics are added or removed.
+        let rightEdge = min(buttonScreen.maxX + 30, screenFrame.maxX - 8)
         let x = max(rightEdge - size.width, screenFrame.minX + 8)
         let top = buttonScreen.minY
         panel.setFrame(

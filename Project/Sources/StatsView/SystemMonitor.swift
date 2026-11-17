@@ -6,9 +6,12 @@ final class SystemMonitor: ObservableObject {
     static let intervalOptions: [Double] = [0.5, 1, 2, 3, 5, 10]
 
     @Published private(set) var snapshot = SystemSnapshot.empty
-    @Published var level: DetailLevel {
+    @Published var topBarElements: Set<TopBarElement> {
         didSet {
-            UserDefaults.standard.set(level.rawValue, forKey: Keys.level)
+            UserDefaults.standard.set(
+                topBarElements.map(\.rawValue).sorted(),
+                forKey: Keys.topBarElements
+            )
             if !panelVisible {
                 sampleNow()
             }
@@ -24,7 +27,7 @@ final class SystemMonitor: ObservableObject {
     @Published private(set) var loginItemError: String?
 
     private enum Keys {
-        static let level = "detailLevel"
+        static let topBarElements = "topBarElements"
         static let interval = "updateInterval"
     }
 
@@ -37,8 +40,14 @@ final class SystemMonitor: ObservableObject {
 
     init() {
         let defaults = UserDefaults.standard
-        let storedLevel = defaults.object(forKey: Keys.level) as? Int
-        level = DetailLevel(rawValue: storedLevel ?? DetailLevel.standard.rawValue) ?? .standard
+
+        let defaultElements = Set(TopBarElement.allCases)
+        if let stored = defaults.array(forKey: Keys.topBarElements) as? [String] {
+            let elements = Set(stored.compactMap(TopBarElement.init(rawValue:)))
+            topBarElements = elements.isEmpty ? defaultElements : elements
+        } else {
+            topBarElements = defaultElements
+        }
 
         let storedInterval = defaults.double(forKey: Keys.interval)
         interval = Self.intervalOptions.contains(storedInterval) ? storedInterval : 3.0
@@ -71,6 +80,18 @@ final class SystemMonitor: ObservableObject {
         }
     }
 
+    func setTopBarElement(_ element: TopBarElement, enabled: Bool) {
+        var next = topBarElements
+        if enabled {
+            next.insert(element)
+        } else {
+            guard next.count > 1 else { return }
+            next.remove(element)
+        }
+        guard next != topBarElements else { return }
+        topBarElements = next
+    }
+
     func setLaunchAtLogin(_ enabled: Bool) {
         guard enabled != launchAtLogin else { return }
         if let error = LaunchAtLogin.setEnabled(enabled) {
@@ -91,90 +112,62 @@ final class SystemMonitor: ObservableObject {
             ? Format.percent(snapshot.memoryFraction * 100)
             : "–"
         let cpuTemperature = snapshot.cpuTemperature.map(Format.temperatureCompact) ?? "–"
-        let systemTemperature = snapshot.systemTemperature.map(Format.temperatureCompact) ?? "–"
+        let fan = snapshot.fanPercent.map(Format.percent) ?? "–"
         let power = snapshot.systemPower.map(Format.wattsCompact) ?? "–"
 
-        var metrics: [MenuBarMetric]
+        var metrics: [MenuBarMetric] = []
 
-        switch level {
-        case .minimal:
-            metrics = [
-                MenuBarMetric(label: "CPU", value: cpu),
-                MenuBarMetric(
-                    symbolName: "thermometer.medium",
-                    value: systemTemperature,
-                    accessibilityLabel: "Systemtemperatur",
-                    group: .thermal
-                ),
-                MenuBarMetric(
-                    symbolName: "bolt.fill",
-                    value: power,
-                    accessibilityLabel: "Leistung",
-                    group: .power
-                )
-            ]
-        case .standard:
-            metrics = [
-                MenuBarMetric(label: "CPU", value: cpu),
-                MenuBarMetric(label: "GPU", value: gpu),
-                MenuBarMetric(
-                    symbolName: "thermometer.medium",
-                    value: cpuTemperature,
-                    accessibilityLabel: "Temperatur",
-                    group: .thermal
-                ),
-                MenuBarMetric(
-                    symbolName: "bolt.fill",
-                    value: power,
-                    accessibilityLabel: "Leistung",
-                    group: .power
-                )
-            ]
-        case .detailed:
-            metrics = [
-                MenuBarMetric(label: "CPU", value: cpu),
-                MenuBarMetric(label: "GPU", value: gpu),
-                MenuBarMetric(label: "RAM", value: ram)
-            ] + fanMetric + [
-                MenuBarMetric(
-                    symbolName: "thermometer.medium",
-                    value: cpuTemperature,
-                    accessibilityLabel: "Temperatur",
-                    group: .thermal
-                ),
-                MenuBarMetric(
-                    symbolName: "bolt.fill",
-                    value: power,
-                    accessibilityLabel: "Leistung",
-                    group: .power
-                )
-            ]
+        if topBarElements.contains(.cpu) {
+            metrics.append(MenuBarMetric(label: "CPU", value: cpu))
         }
-
-        if let adapter = snapshot.adapterPower, adapter > 0.5 {
+        if topBarElements.contains(.gpu) {
+            metrics.append(MenuBarMetric(label: "GPU", value: gpu))
+        }
+        if topBarElements.contains(.ram) {
+            metrics.append(MenuBarMetric(label: "RAM", value: ram))
+        }
+        if topBarElements.contains(.fan) {
             metrics.append(
                 MenuBarMetric(
-                    symbolName: "powerplug.fill",
-                    value: Format.wattsCompact(adapter),
-                    accessibilityLabel: "Netzteil-Eingangsleistung",
+                    symbolName: "fanblades.fill",
+                    value: fan,
+                    accessibilityLabel: "Lüftergeschwindigkeit",
+                    group: .thermal
+                )
+            )
+        }
+        if topBarElements.contains(.temperature) {
+            metrics.append(
+                MenuBarMetric(
+                    symbolName: "thermometer.medium",
+                    value: cpuTemperature,
+                    accessibilityLabel: "Temperatur",
+                    group: .thermal
+                )
+            )
+        }
+        if topBarElements.contains(.power) {
+            metrics.append(
+                MenuBarMetric(
+                    symbolName: "bolt.fill",
+                    value: power,
+                    accessibilityLabel: "Leistung",
                     group: .power
                 )
             )
+            if let adapter = snapshot.adapterPower, adapter > 0.5 {
+                metrics.append(
+                    MenuBarMetric(
+                        symbolName: "powerplug.fill",
+                        value: Format.wattsCompact(adapter),
+                        accessibilityLabel: "Netzteil-Eingangsleistung",
+                        group: .power
+                    )
+                )
+            }
         }
 
         return metrics
-    }
-
-    private var fanMetric: [MenuBarMetric] {
-        guard let fan = snapshot.fanPercent else { return [] }
-        return [
-            MenuBarMetric(
-                symbolName: "fanblades.fill",
-                value: Format.percent(fan),
-                accessibilityLabel: "Lüftergeschwindigkeit",
-                group: .thermal
-            )
-        ]
     }
 
     static func intervalLabel(_ value: Double) -> String {
@@ -184,7 +177,7 @@ final class SystemMonitor: ObservableObject {
     }
 
     private var samplingScope: SamplingScope {
-        panelVisible ? .full : .bar(for: level)
+        panelVisible ? .full : .bar(for: topBarElements)
     }
 
     private func sampleNow() {

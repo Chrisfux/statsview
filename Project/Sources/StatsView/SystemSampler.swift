@@ -5,6 +5,7 @@ import IOKit
 import IOKit.graphics
 
 struct SamplingScope {
+    var needsCPU: Bool
     var needsGPU: Bool
     var needsMemory: Bool
     var needsLoadAverage: Bool
@@ -12,10 +13,12 @@ struct SamplingScope {
     var needsDisplayPower: Bool
     var needsDetailedReadings: Bool
     var needsFan: Bool
+    var needsBatteryInfo: Bool
     var temperatureScope: SMCTemperatureScope
     var powerScope: SMCPowerScope
 
     static let full = SamplingScope(
+        needsCPU: true,
         needsGPU: true,
         needsMemory: true,
         needsLoadAverage: true,
@@ -23,49 +26,26 @@ struct SamplingScope {
         needsDisplayPower: true,
         needsDetailedReadings: true,
         needsFan: true,
+        needsBatteryInfo: true,
         temperatureScope: .full,
         powerScope: .full
     )
 
-    static func bar(for level: DetailLevel) -> SamplingScope {
-        switch level {
-        case .minimal:
-            return SamplingScope(
-                needsGPU: false,
-                needsMemory: false,
-                needsLoadAverage: false,
-                needsCoreLoads: false,
-                needsDisplayPower: false,
-                needsDetailedReadings: false,
-                needsFan: false,
-                temperatureScope: .system,
-                powerScope: .system
-            )
-        case .standard:
-            return SamplingScope(
-                needsGPU: true,
-                needsMemory: false,
-                needsLoadAverage: false,
-                needsCoreLoads: false,
-                needsDisplayPower: false,
-                needsDetailedReadings: false,
-                needsFan: false,
-                temperatureScope: .cpu,
-                powerScope: .system
-            )
-        case .detailed:
-            return SamplingScope(
-                needsGPU: true,
-                needsMemory: true,
-                needsLoadAverage: false,
-                needsCoreLoads: false,
-                needsDisplayPower: false,
-                needsDetailedReadings: false,
-                needsFan: true,
-                temperatureScope: .cpu,
-                powerScope: .system
-            )
-        }
+    static func bar(for elements: Set<TopBarElement>) -> SamplingScope {
+        let wantsPower = elements.contains(.power)
+        return SamplingScope(
+            needsCPU: elements.contains(.cpu),
+            needsGPU: elements.contains(.gpu),
+            needsMemory: elements.contains(.ram),
+            needsLoadAverage: false,
+            needsCoreLoads: false,
+            needsDisplayPower: false,
+            needsDetailedReadings: false,
+            needsFan: elements.contains(.fan),
+            needsBatteryInfo: wantsPower,
+            temperatureScope: elements.contains(.temperature) ? .cpu : .none,
+            powerScope: wantsPower ? .system : .none
+        )
     }
 }
 
@@ -109,9 +89,11 @@ final class SystemSampler {
 
     func sample(scope: SamplingScope) -> SystemSnapshot {
         var snapshot = SystemSnapshot()
-        let cpu = sampleCPU(includeCores: scope.needsCoreLoads)
-        snapshot.cpuTotal = cpu.total
-        snapshot.cores = cpu.cores
+        if scope.needsCPU {
+            let cpu = sampleCPU(includeCores: scope.needsCoreLoads)
+            snapshot.cpuTotal = cpu.total
+            snapshot.cores = cpu.cores
+        }
 
         let gpu = scope.needsGPU ? sampleGPU() : nil
         snapshot.gpu = gpu
@@ -133,10 +115,12 @@ final class SystemSampler {
         snapshot.cpuName = cpuName
         snapshot.cpuBaseClock = cpuBaseClock
 
-        let battery = sampleBatteryPower()
-        snapshot.isCharging = battery.isCharging
-        snapshot.chargingPower = battery.chargingWatts
-        snapshot.adapterPower = battery.adapterWatts
+        if scope.needsBatteryInfo {
+            let battery = sampleBatteryPower()
+            snapshot.isCharging = battery.isCharging
+            snapshot.chargingPower = battery.chargingWatts
+            snapshot.adapterPower = battery.adapterWatts
+        }
         snapshot.fanPercent = scope.needsFan ? smcReader?.sampleFanPercent() : nil
 
         let temperatures = smcReader?.sampleTemperatures(scope: scope.temperatureScope) ?? .empty

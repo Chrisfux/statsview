@@ -1,33 +1,23 @@
 import Foundation
 
-enum DetailLevel: Int, CaseIterable, Identifiable {
-    case minimal = 0
-    case standard = 1
-    case detailed = 2
+enum TopBarElement: String, CaseIterable, Identifiable, Hashable {
+    case cpu
+    case gpu
+    case ram
+    case fan
+    case temperature
+    case power
 
-    var id: Int { rawValue }
+    var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .minimal: return "Minimal"
-        case .standard: return "Standard"
-        case .detailed: return "Detailliert"
-        }
-    }
-
-    var shortTitle: String {
-        switch self {
-        case .minimal: return "Minimal"
-        case .standard: return "Standard"
-        case .detailed: return "Detail"
-        }
-    }
-
-    var summary: String {
-        switch self {
-        case .minimal: return "Nur die Gesamtauslastung"
-        case .standard: return "CPU, GPU und Arbeitsspeicher"
-        case .detailed: return "Kerne, Takt, Last und Speicher"
+        case .cpu: return "CPU"
+        case .gpu: return "GPU"
+        case .ram: return "RAM"
+        case .fan: return "Lüftergeschwindigkeit"
+        case .temperature: return "Temperatur"
+        case .power: return "Strom"
         }
     }
 }

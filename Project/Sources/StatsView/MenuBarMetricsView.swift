@@ -7,6 +7,14 @@ final class MenuBarMetricsView: NSView {
 
     private var metrics: [MenuBarMetric] = []
 
+    var showsGroupSeparators: Bool = true {
+        didSet {
+            if oldValue != showsGroupSeparators {
+                needsDisplay = true
+            }
+        }
+    }
+
     var requiredWidth: CGFloat {
         let columns = CGFloat(metrics.count) * Self.columnWidth
         let gaps = CGFloat(max(0, metrics.count - 1)) * Self.gap
@@ -47,7 +55,9 @@ final class MenuBarMetricsView: NSView {
         var previousGroup: MenuBarMetricGroup?
 
         for metric in metrics {
-            if let previousGroup, previousGroup != metric.group {
+            if showsGroupSeparators,
+               let previousGroup,
+               previousGroup != metric.group {
                 NSColor.labelColor.withAlphaComponent(0.20).setFill()
                 NSRect(
                     x: floor(x - Self.gap / 2),

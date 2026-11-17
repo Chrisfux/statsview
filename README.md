@@ -4,7 +4,8 @@ Leichtgewichtige macOS-Menüleisten-App für CPU-, GPU-, Temperatur- und Leistun
 
 ## Funktionen
 
-- Drei Ansichten: Minimal, Standard und Detailliert
+- Frei wählbare Top-Bar-Elemente: CPU, GPU, RAM, Lüftergeschwindigkeit, Temperatur und Strom
+- Das Dropdown zeigt immer die vollständige Detailansicht
 - CPU- und GPU-Auslastung, Arbeitsspeicher
 - Temperaturen über SMC (CPU, GPU, System und weitere Sensoren)
 - Leistung: System gesamt, CPU, GPU und interner Bildschirm
@@ -113,7 +114,7 @@ Ein GitLab-Release ist dafür nicht nötig; das DMG wird direkt aus dem Reposito
 - Der echte CPU-Takt ist ohne Root-Rechte nicht verfügbar. Angezeigt wird der Basis-Takt;
   auf Apple Silicon gibt es keinen öffentlichen Taktwert.
 - Die Bildschirmleistung ist auf Intel-Macs nicht direkt messbar und wird aus der Helligkeit
-  geschätzt (im Detail-Modus als „ca.“ markiert).
+  geschätzt (im Dropdown als „ca.“ markiert).
 - Es wird die aktive GPU angezeigt.
 - Deinstallation: Zahnrad → **App deinstallieren…**. Einstellungen, Caches, Autostart und
   Login-Eintrag werden entfernt; die App wandert in den Papierkorb.
