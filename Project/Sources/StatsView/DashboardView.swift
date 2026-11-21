@@ -263,7 +263,7 @@ struct DashboardView: View {
                 ForEach(snapshot.cores) { core in
                     VStack(alignment: .leading, spacing: 3) {
                         HStack(spacing: 2) {
-                            Text("K\(core.id + 1)")
+                            Text(core.name)
                                 .font(.system(size: 9, weight: .medium))
                                 .foregroundStyle(.secondary)
                             Spacer(minLength: 0)

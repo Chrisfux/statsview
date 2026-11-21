@@ -24,6 +24,7 @@ enum TopBarElement: String, CaseIterable, Identifiable, Hashable {
 
 struct CoreLoad: Identifiable {
     let id: Int
+    let name: String
     let usage: Double
 }
 

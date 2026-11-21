@@ -57,6 +57,8 @@ final class SystemSampler {
     private let cpuBaseClock: String?
     private let smcReader: SMCReader?
     private let isAppleSilicon: Bool
+    private let performanceCoreCount: Int
+    private let efficiencyCoreCount: Int
     private var ioPowerReader: IOReportPowerReader?
     private var ioPowerReaderInitialized = false
 
@@ -74,6 +76,12 @@ final class SystemSampler {
         self.cpuBaseClock = Self.cpuFrequency()
         self.smcReader = SMCReader(isAppleSilicon: appleSilicon)
         self.isAppleSilicon = appleSilicon
+        self.performanceCoreCount = appleSilicon
+            ? (Self.intSysctl("hw.perflevel0.logicalcpu") ?? 0)
+            : 0
+        self.efficiencyCoreCount = appleSilicon
+            ? (Self.intSysctl("hw.perflevel1.logicalcpu") ?? 0)
+            : 0
         self.ioPowerReader = nil
     }
 
@@ -158,6 +166,19 @@ final class SystemSampler {
             : []
         snapshot.timestamp = Date()
         return snapshot
+    }
+
+    private func coreName(for index: Int, totalCores: Int) -> String {
+        guard efficiencyCoreCount + performanceCoreCount == totalCores,
+              efficiencyCoreCount + performanceCoreCount > 0 else {
+            return "K\(index + 1)"
+        }
+
+        // host_processor_info reports E-cores first, then P-cores.
+        if index < efficiencyCoreCount {
+            return "E\(index + 1)"
+        }
+        return "P\(index - efficiencyCoreCount + 1)"
     }
 
     private func firstPositive(_ values: [Double?]) -> Double? {
@@ -378,7 +399,13 @@ final class SystemSampler {
         guard previousTicks.count == coreCount else {
             previousTicks = current
             let cores = includeCores
-                ? (0..<coreCount).map { CoreLoad(id: $0, usage: 0) }
+                ? (0..<coreCount).map {
+                    CoreLoad(
+                        id: $0,
+                        name: coreName(for: $0, totalCores: coreCount),
+                        usage: 0
+                    )
+                }
                 : []
             return (0, cores)
         }
@@ -402,7 +429,13 @@ final class SystemSampler {
             }
             if includeCores {
                 let usage = all > 0 ? min(100, max(0, busy / all * 100)) : 0
-                cores.append(CoreLoad(id: core, usage: usage))
+                cores.append(
+                    CoreLoad(
+                        id: core,
+                        name: coreName(for: core, totalCores: coreCount),
+                        usage: usage
+                    )
+                )
             }
             totalBusy += busy
             totalTicks += all
@@ -787,6 +820,13 @@ final class SystemSampler {
         var size = MemoryLayout<UInt64>.size
         guard sysctlbyname(key, &value, &size, nil, 0) == 0 else { return nil }
         return value
+    }
+
+    private static func intSysctl(_ key: String) -> Int? {
+        var value: Int32 = 0
+        var size = MemoryLayout<Int32>.size
+        guard sysctlbyname(key, &value, &size, nil, 0) == 0 else { return nil }
+        return Int(value)
     }
 
     private static func stringSysctl(_ key: String) -> String? {

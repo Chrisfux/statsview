@@ -12,7 +12,7 @@ if CommandLine.arguments.contains("--dump") {
     } else {
         print("GPU: nicht verfügbar")
     }
-    print("Kerne: \(snapshot.cores.map { Format.percent($0.usage) }.joined(separator: " "))")
+    print("Kerne: \(snapshot.cores.map { "\($0.name)=\(Format.percent($0.usage))" }.joined(separator: " "))")
     print("RAM: \(Format.bytes(snapshot.memoryUsed)) von \(Format.bytes(snapshot.memoryTotal))")
     print("Load: \(Format.loadAverage(snapshot))")
     print("Prozessor: \(snapshot.cpuName)")
