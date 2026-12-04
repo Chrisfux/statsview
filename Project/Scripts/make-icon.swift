@@ -38,103 +38,142 @@ context.saveGState()
 context.addPath(background)
 context.clip()
 
-let backgroundGradient = CGGradient(
+// Cool indigo → violet → cyan gradient.
+let baseGradient = CGGradient(
     colorsSpace: colorSpace,
     colors: [
-        CGColor(red: 1.00, green: 0.72, blue: 0.38, alpha: 1),
-        CGColor(red: 1.00, green: 0.47, blue: 0.10, alpha: 1),
-        CGColor(red: 0.82, green: 0.24, blue: 0.00, alpha: 1)
+        CGColor(red: 0.20, green: 0.24, blue: 0.98, alpha: 1.00),
+        CGColor(red: 0.49, green: 0.15, blue: 0.93, alpha: 1.00),
+        CGColor(red: 0.00, green: 0.78, blue: 0.86, alpha: 1.00)
     ] as CFArray,
-    locations: [0, 0.55, 1]
+    locations: [0.00, 0.54, 1.00]
 )!
 context.drawLinearGradient(
-    backgroundGradient,
-    start: CGPoint(x: 0, y: 1024),
-    end: CGPoint(x: 1024, y: 0),
+    baseGradient,
+    start: CGPoint(x: 110, y: 980),
+    end: CGPoint(x: 940, y: 70),
     options: []
 )
 
-let glow = CGGradient(
+let violetGlow = CGGradient(
     colorsSpace: colorSpace,
     colors: [
-        CGColor(red: 1, green: 0.86, blue: 0.66, alpha: 0.30),
-        CGColor(red: 1, green: 0.72, blue: 0.38, alpha: 0)
+        CGColor(red: 0.72, green: 0.60, blue: 1.00, alpha: 0.48),
+        CGColor(red: 0.72, green: 0.60, blue: 1.00, alpha: 0.00)
     ] as CFArray,
     locations: [0, 1]
 )!
 context.drawRadialGradient(
-    glow,
-    startCenter: CGPoint(x: 300, y: 780),
+    violetGlow,
+    startCenter: CGPoint(x: 250, y: 810),
     startRadius: 0,
-    endCenter: CGPoint(x: 300, y: 780),
-    endRadius: 480,
+    endCenter: CGPoint(x: 250, y: 810),
+    endRadius: 560,
+    options: []
+)
+
+let cyanGlow = CGGradient(
+    colorsSpace: colorSpace,
+    colors: [
+        CGColor(red: 0.32, green: 1.00, blue: 0.94, alpha: 0.34),
+        CGColor(red: 0.32, green: 1.00, blue: 0.94, alpha: 0.00)
+    ] as CFArray,
+    locations: [0, 1]
+)!
+context.drawRadialGradient(
+    cyanGlow,
+    startCenter: CGPoint(x: 840, y: 230),
+    startRadius: 0,
+    endCenter: CGPoint(x: 840, y: 230),
+    endRadius: 500,
     options: []
 )
 
 let vignette = CGGradient(
     colorsSpace: colorSpace,
     colors: [
-        CGColor(red: 0.45, green: 0.10, blue: 0.00, alpha: 0),
-        CGColor(red: 0.45, green: 0.10, blue: 0.00, alpha: 0.18)
+        CGColor(red: 0.05, green: 0.03, blue: 0.22, alpha: 0.00),
+        CGColor(red: 0.05, green: 0.03, blue: 0.22, alpha: 0.22)
     ] as CFArray,
     locations: [0, 1]
 )!
 context.drawLinearGradient(
     vignette,
-    start: CGPoint(x: 0, y: 520),
-    end: CGPoint(x: 0, y: 0),
+    start: CGPoint(x: 0, y: 620),
+    end: CGPoint(x: 0, y: 40),
+    options: []
+)
+
+// Soft light behind the bars.
+let barGlow = CGGradient(
+    colorsSpace: colorSpace,
+    colors: [
+        CGColor(red: 1, green: 1, blue: 1, alpha: 0.20),
+        CGColor(red: 1, green: 1, blue: 1, alpha: 0.00)
+    ] as CFArray,
+    locations: [0, 1]
+)!
+context.drawRadialGradient(
+    barGlow,
+    startCenter: CGPoint(x: 512, y: 470),
+    startRadius: 0,
+    endCenter: CGPoint(x: 512, y: 470),
+    endRadius: 380,
     options: []
 )
 
 context.restoreGState()
 
-let wave = CGMutablePath()
-wave.move(to: CGPoint(x: 120, y: 360))
-wave.addCurve(
-    to: CGPoint(x: 512, y: 520),
-    control1: CGPoint(x: 280, y: 680),
-    control2: CGPoint(x: 340, y: 300)
-)
-wave.addCurve(
-    to: CGPoint(x: 904, y: 700),
-    control1: CGPoint(x: 700, y: 860),
-    control2: CGPoint(x: 760, y: 420)
-)
+// Three minimalist bars.
+let barWidth: CGFloat = 136
+let barGap: CGFloat = 58
+let barBottom: CGFloat = 200
+let barHeights: [CGFloat] = [320, 480, 640]
+let barOpacities: [CGFloat] = [0.78, 0.88, 0.98]
+let totalWidth = barWidth * CGFloat(barHeights.count)
+    + barGap * CGFloat(barHeights.count - 1)
+let startX = (CGFloat(size) - totalWidth) / 2
 
 context.saveGState()
 context.addPath(background)
 context.clip()
-context.setLineCap(.round)
-context.setLineJoin(.round)
 
-context.saveGState()
-context.setShadow(
-    offset: CGSize(width: 0, height: -16),
-    blur: 26,
-    color: CGColor(red: 0.42, green: 0.10, blue: 0.00, alpha: 0.55)
-)
-context.setStrokeColor(CGColor(red: 0.58, green: 0.16, blue: 0.00, alpha: 0.55))
-context.setLineWidth(94)
-context.addPath(wave)
-context.strokePath()
+for (index, height) in barHeights.enumerated() {
+    let rect = CGRect(
+        x: startX + CGFloat(index) * (barWidth + barGap),
+        y: barBottom,
+        width: barWidth,
+        height: height
+    )
+    let bar = CGPath(
+        roundedRect: rect,
+        cornerWidth: barWidth / 2,
+        cornerHeight: barWidth / 2,
+        transform: nil
+    )
+
+    context.saveGState()
+    context.setShadow(
+        offset: CGSize(width: 0, height: -14),
+        blur: 34,
+        color: CGColor(red: 0.02, green: 0.02, blue: 0.18, alpha: 0.30)
+    )
+    context.addPath(bar)
+    context.setFillColor(
+        CGColor(red: 1, green: 1, blue: 1, alpha: barOpacities[index])
+    )
+    context.fillPath()
+    context.restoreGState()
+}
+
 context.restoreGState()
 
-context.setStrokeColor(CGColor(red: 0.70, green: 0.21, blue: 0.00, alpha: 0.92))
-context.setLineWidth(62)
-context.addPath(wave)
-context.strokePath()
-
+// Subtle inner edge for a polished glass finish.
 context.saveGState()
-context.setShadow(
-    offset: CGSize(width: 0, height: -6),
-    blur: 12,
-    color: CGColor(red: 0.38, green: 0.08, blue: 0.00, alpha: 0.35)
-)
-context.setStrokeColor(CGColor(red: 1.00, green: 0.94, blue: 0.85, alpha: 0.97))
-context.setLineWidth(27)
-context.addPath(wave)
+context.addPath(background)
+context.setStrokeColor(CGColor(red: 1, green: 1, blue: 1, alpha: 0.14))
+context.setLineWidth(3)
 context.strokePath()
-context.restoreGState()
 context.restoreGState()
 
 guard let image = context.makeImage() else {

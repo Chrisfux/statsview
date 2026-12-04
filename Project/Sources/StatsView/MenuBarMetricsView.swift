@@ -45,10 +45,6 @@ final class MenuBarMetricsView: NSView {
             .font: labelFont,
             .foregroundColor: NSColor.labelColor
         ]
-        let valueAttributes: [NSAttributedString.Key: Any] = [
-            .font: valueFont,
-            .foregroundColor: NSColor.labelColor
-        ]
 
         let half = bounds.height / 2
         var x = Self.sidePadding
@@ -81,6 +77,20 @@ final class MenuBarMetricsView: NSView {
                 )
             }
 
+            let valueColor: NSColor
+            switch metric.tint {
+            case .normal:
+                valueColor = .labelColor
+            case .warning:
+                valueColor = .systemOrange
+            case .critical:
+                valueColor = .systemRed
+            }
+
+            let valueAttributes: [NSAttributedString.Key: Any] = [
+                .font: valueFont,
+                .foregroundColor: valueColor
+            ]
             drawCentered(
                 metric.value,
                 attributes: valueAttributes,

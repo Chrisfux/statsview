@@ -132,6 +132,10 @@ struct DashboardView: View {
             }
 
             detailsSection
+
+            if let percent = snapshot.batteryPercent {
+                batterySection(percent: percent)
+            }
         }
     }
 
@@ -259,32 +263,63 @@ struct DashboardView: View {
                     detailRow("GPU-Speicher", gpuMemoryText(used: used, total: gpu.memoryTotal))
                 }
             }
-
-            if let percent = snapshot.batteryPercent {
-                batteryDrainRow(percent: percent)
-            }
         }
     }
 
-    private func batteryDrainRow(percent: Int) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            detailRow("Akku (\(percent) %)", batteryDrainText)
+    private func batterySection(percent: Int) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Akku")
+                    .font(.caption.weight(.medium))
+                Spacer()
+                Text("\(percent) %")
+                    .font(.caption2)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+
+            detailRow("Status", snapshot.isExternalPowerConnected ? "am Netzteil" : "auf Akku")
+            detailRow("Ø pro 1 %", batteryDrainText)
 
             if let last = snapshot.batteryPercentLast {
-                Text("zuletzt \(Format.duration(last))")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+                detailRow("Zuletzt", Format.duration(last))
+            }
+
+            if !snapshot.isExternalPowerConnected {
+                if let remaining = batteryRemainingTime {
+                    detailRow("Restlaufzeit", "ca. \(Format.duration(remaining))")
+                }
+                if let rate = batteryDrainRate {
+                    detailRow("Verbrauch", "Ø \(Format.decimal(rate, places: 1)) %/Std.")
+                }
             }
         }
+        .padding(10)
+        .background(cardBackground)
         .help(batteryDrainHelp)
     }
 
     private var batteryDrainText: String {
         guard let average = snapshot.batteryPercentAverage else {
-            return snapshot.isExternalPowerConnected ? "am Netzteil" : "wird gemessen…"
+            return snapshot.isExternalPowerConnected ? "–" : "wird gemessen…"
         }
-        return "Ø \(Format.duration(average)) / 1 %"
+        return Format.duration(average)
+    }
+
+    private var batteryRemainingTime: TimeInterval? {
+        guard let percent = snapshot.batteryPercent,
+              let average = snapshot.batteryPercentAverage,
+              average > 0 else {
+            return nil
+        }
+        return Double(percent) * average
+    }
+
+    private var batteryDrainRate: Double? {
+        guard let average = snapshot.batteryPercentAverage, average > 0 else {
+            return nil
+        }
+        return 3600 / average
     }
 
     private var batteryDrainHelp: String {
@@ -295,7 +330,9 @@ struct DashboardView: View {
         }
         return "Durchschnittliche Zeit pro verlorenem Prozentpunkt auf Akku "
             + "(\(snapshot.batteryPercentSamples) Messungen). Der erste "
-            + "Prozentpunkt nach dem Abziehen wird nicht mitgezählt."
+            + "Prozentpunkt nach dem Abziehen wird nicht mitgezählt. "
+            + "Restlaufzeit und Verbrauch sind Hochrechnungen aus diesem "
+            + "Durchschnitt; Schlafzeit zählt nicht mit."
     }
 
     private func gpuMemoryText(used: UInt64, total: UInt64?) -> String {
@@ -332,68 +369,190 @@ struct DashboardView: View {
 
     // MARK: - Settings
 
-    private var settingsContent: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 6) {
-                sectionTitle("Top-Leiste")
-                ForEach(TopBarElement.allCases) { element in
-                    Toggle(
-                        element.title,
-                        isOn: Binding(
-                            get: { monitor.topBarElements.contains(element) },
-                            set: { monitor.setTopBarElement(element, enabled: $0) }
-                        )
-                    )
-                    .font(.caption)
-                    .toggleStyle(.switch)
-                    .disabled(
-                        monitor.topBarElements.count == 1
-                            && monitor.topBarElements.contains(element)
-                    )
-                }
-                Text("Das Dropdown zeigt immer die Detailansicht. Mindestens ein Element muss sichtbar bleiben.")
-                    .font(.caption2)
+    private func topBarElementRow(_ element: TopBarElement) -> some View {
+        let enabled = monitor.topBarElements.contains(element)
+
+        return HStack(spacing: 8) {
+            Text(element.title)
+                .font(.system(size: 11))
+                .foregroundStyle(enabled ? Color.primary : Color.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            Toggle(
+                "",
+                isOn: Binding(
+                    get: { monitor.topBarElements.contains(element) },
+                    set: { monitor.setTopBarElement(element, enabled: $0) }
+                )
+            )
+            .labelsHidden()
+            .toggleStyle(.switch)
+            .controlSize(.mini)
+            .accessibilityLabel(element.title)
+            .disabled(
+                monitor.topBarElements.count == 1
+                    && monitor.topBarElements.contains(element)
+            )
+
+            HStack(spacing: 2) {
+                moveElementButton(
+                    element,
+                    offset: -1,
+                    systemName: "chevron.up",
+                    help: "Nach oben"
+                )
+                moveElementButton(
+                    element,
+                    offset: 1,
+                    systemName: "chevron.down",
+                    help: "Nach unten"
+                )
+            }
+        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 1)
+        .opacity(enabled ? 1 : 0.55)
+    }
+
+    private func moveElementButton(
+        _ element: TopBarElement,
+        offset: Int,
+        systemName: String,
+        help: String
+    ) -> some View {
+        Button {
+            monitor.moveTopBarElement(element, by: offset)
+        } label: {
+            Image(systemName: systemName)
+                .font(.system(size: 10, weight: .semibold))
+                .frame(width: 14, height: 14)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!monitor.canMoveTopBarElement(element, by: offset))
+        .help(help)
+        .accessibilityLabel(help)
+    }
+
+    private func settingsSection<Content: View>(
+        _ title: String,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Text(title)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.primary)
+
+            content()
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(cardBackground)
+    }
+
+    private func settingsRow<Trailing: View>(
+        _ title: String,
+        helper: String? = nil,
+        @ViewBuilder trailing: () -> Trailing
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 8) {
+                Text(title)
+                    .font(.system(size: 11))
+                Spacer(minLength: 8)
+                trailing()
+            }
+
+            if let helper {
+                Text(helper)
+                    .font(.system(size: 9.5))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+        }
+    }
 
-            VStack(alignment: .leading, spacing: 6) {
-                sectionTitle("Aktualisierung")
-                HStack {
-                    Text("Intervall")
-                        .font(.caption)
-                    Spacer()
-                    Picker("", selection: $monitor.interval) {
-                        ForEach(SystemMonitor.intervalOptions, id: \.self) { value in
-                            Text(SystemMonitor.intervalLabel(value)).tag(value)
-                        }
+    private func groupSection(_ section: MenuBarGroupSection) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            MenuBarGroupHeader(group: section.group) { dragged, target in
+                monitor.moveTopBarGroup(dragged, onto: target)
+            }
+
+            ForEach(section.elements) { element in
+                topBarElementRow(element)
+            }
+        }
+    }
+
+    private var settingsContent: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            settingsSection("Top-Leiste") {
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach(monitor.settingsGroups) { section in
+                        groupSection(section)
                     }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
-                    .frame(width: 78)
+
+                    Text("Gruppen lassen sich per Drag & Drop verschieben, Elemente innerhalb einer Gruppe über die Pfeile. Gruppen bleiben zusammen und werden durch einen Trenner getrennt. Mindestens ein Element muss sichtbar bleiben.")
+                        .font(.system(size: 9.5))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
 
-            Toggle(
-                "Beim Anmelden öffnen",
-                isOn: Binding(
-                    get: { monitor.launchAtLogin },
-                    set: { monitor.setLaunchAtLogin($0) }
-                )
-            )
-            .font(.caption)
-            .toggleStyle(.switch)
+            settingsSection("Darstellung") {
+                settingsRow(
+                    "Auslastung farbig hervorheben",
+                    helper: "CPU und GPU werden ab 70 % orange und ab 90 % rot. RAM richtet sich nach dem Speicherdruck."
+                ) {
+                    Toggle("", isOn: $monitor.highlightMenuBarValues)
+                        .labelsHidden()
+                        .toggleStyle(.switch)
+                        .controlSize(.mini)
+                        .accessibilityLabel("Auslastung farbig hervorheben")
+                }
+            }
 
-            if let error = monitor.loginItemError {
-                Text(error)
-                    .font(.caption2)
-                    .foregroundStyle(.red)
-                    .fixedSize(horizontal: false, vertical: true)
+            settingsSection("Allgemein") {
+                VStack(alignment: .leading, spacing: 10) {
+                    settingsRow("Intervall") {
+                        Picker("", selection: $monitor.interval) {
+                            ForEach(SystemMonitor.intervalOptions, id: \.self) { value in
+                                Text(SystemMonitor.intervalLabel(value)).tag(value)
+                            }
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.menu)
+                        .controlSize(.small)
+                        .frame(width: 82)
+                        .accessibilityLabel("Aktualisierungsintervall")
+                    }
+
+                    settingsRow("Beim Anmelden öffnen") {
+                        Toggle(
+                            "",
+                            isOn: Binding(
+                                get: { monitor.launchAtLogin },
+                                set: { monitor.setLaunchAtLogin($0) }
+                            )
+                        )
+                        .labelsHidden()
+                        .toggleStyle(.switch)
+                        .controlSize(.mini)
+                        .accessibilityLabel("Beim Anmelden öffnen")
+                    }
+
+                    if let error = monitor.loginItemError {
+                        Text(error)
+                            .font(.system(size: 9.5))
+                            .foregroundStyle(.red)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
             }
 
             Divider()
 
-            HStack {
+            HStack(spacing: 12) {
                 Button {
                     NSApplication.shared.terminate(nil)
                 } label: {
@@ -402,19 +561,19 @@ struct DashboardView: View {
                 .buttonStyle(.bordered)
                 .controlSize(.small)
 
-                Spacer()
-            }
+                Spacer(minLength: 12)
 
-            Button(role: .destructive) {
-                settingsAlert = .confirmUninstall
-            } label: {
-                Label("App deinstallieren…", systemImage: "trash")
+                Button(role: .destructive) {
+                    settingsAlert = .confirmUninstall
+                } label: {
+                    Label("App deinstallieren…", systemImage: "trash")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
             }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
 
             Text("Entfernt Einstellungen, Autostart-Eintrag und die App (Papierkorb).")
-                .font(.caption2)
+                .font(.system(size: 9.5))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -440,6 +599,49 @@ private enum SettingsAlert: Identifiable {
         case .confirmUninstall: return "confirmUninstall"
         case .error(let message): return "error-\(message)"
         }
+    }
+}
+
+private struct MenuBarGroupHeader: View {
+    let group: MenuBarMetricGroup
+    let onDropGroup: (MenuBarMetricGroup, MenuBarMetricGroup) -> Void
+    @State private var isTargeted = false
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(group.title.uppercased())
+                .font(.system(size: 9.5, weight: .semibold))
+                .tracking(0.5)
+                .foregroundStyle(.secondary)
+
+            Spacer(minLength: 8)
+
+            Image(systemName: "line.3.horizontal")
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(isTargeted ? Color.accentColor : Color.secondary)
+                .frame(width: 20, height: 15)
+                .accessibilityHidden(true)
+        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 4)
+        .background(
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .fill(Color.primary.opacity(isTargeted ? 0.10 : 0.035))
+        )
+        .contentShape(Rectangle())
+        .draggable(group.rawValue)
+        .dropDestination(for: String.self) { items, _ in
+            guard let raw = items.first,
+                  let dragged = MenuBarMetricGroup(rawValue: raw) else {
+                return false
+            }
+            onDropGroup(dragged, group)
+            return true
+        } isTargeted: { targeted in
+            isTargeted = targeted
+        }
+        .help("Ziehen, um die Gruppe zu verschieben")
+        .accessibilityLabel("Gruppe \(group.title)")
     }
 }
 

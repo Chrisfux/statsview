@@ -5,11 +5,13 @@ Leichtgewichtige macOS-Menüleisten-App für CPU-, GPU-, Temperatur- und Leistun
 ## Funktionen
 
 - Frei wählbare Top-Bar-Elemente: CPU, GPU, RAM, Lüftergeschwindigkeit, Temperatur und Strom
+- Reihenfolge von Gruppen und Elementen anpassbar; Gruppen bleiben zusammen
+- Optional farbliche Hervorhebung: CPU/GPU ab 70 % orange, ab 90 % rot; RAM nach Speicherdruck
 - Das Dropdown zeigt immer die vollständige Detailansicht
 - CPU- und GPU-Auslastung, Arbeitsspeicher
 - Temperaturen über SMC (CPU, GPU, System und weitere Sensoren)
 - Systemleistung in der Menüleiste
-- Durchschnittliche Akkulaufzeit pro verlorenem Prozentpunkt im Dropdown
+- Eigener Akku-Bereich: Ø-Zeit pro Prozentpunkt, letzte Messung, Restlaufzeit und Verbrauchsrate
 - Einstellbares Aktualisierungsintervall (Standard: 3 s)
 - Autostart beim Anmelden
 - Komplettes Deinstallieren über das Zahnrad-Menü
@@ -119,6 +121,8 @@ Ein GitLab-Release ist dafür nicht nötig; das DMG wird direkt aus dem Reposito
 - Im Schlafmodus pausiert StatsView komplett; die Schlafzeit zählt nicht zur Messung.
   Ändert sich der Akkustand während des Schlafs, wird dieser Zeitraum übersprungen und
   der nächste Prozentpunkt wieder normal gemessen.
+- Restlaufzeit und Verbrauchsrate sind Hochrechnungen aus dem bisherigen Durchschnitt
+  und beziehen sich auf aktive Nutzungszeit ohne Schlafphasen.
 - Es wird die aktive GPU angezeigt.
 - Deinstallation: Zahnrad → **App deinstallieren…**. Einstellungen, Caches, Autostart und
   Login-Eintrag werden entfernt; die App wandert in den Papierkorb.

@@ -82,9 +82,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func bindMonitor() {
-        Publishers.CombineLatest(monitor.$snapshot, monitor.$topBarElements)
+        Publishers.CombineLatest3(
+            monitor.$snapshot,
+            monitor.$topBarElements,
+            monitor.$highlightMenuBarValues
+        )
             .receive(on: RunLoop.main)
-            .sink { [weak self] _, _ in
+            .sink { [weak self] _, _, _ in
                 guard let self else { return }
                 self.refreshMenuBar()
                 if self.panel?.isVisible == true {

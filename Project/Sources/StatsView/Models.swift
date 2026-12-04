@@ -20,6 +20,18 @@ enum TopBarElement: String, CaseIterable, Identifiable, Hashable {
         case .power: return "Strom"
         }
     }
+
+    var group: MenuBarMetricGroup {
+        switch self {
+        case .cpu, .gpu, .ram: return .usage
+        case .fan, .temperature: return .thermal
+        case .power: return .power
+        }
+    }
+
+    static let defaultOrder: [TopBarElement] = [
+        .cpu, .gpu, .ram, .fan, .temperature, .power
+    ]
 }
 
 struct CoreLoad: Identifiable {
@@ -45,10 +57,33 @@ enum MemoryPressure: Equatable {
 }
 
 
-enum MenuBarMetricGroup: Equatable {
+enum MenuBarMetricGroup: String, CaseIterable, Identifiable, Hashable {
     case usage
     case thermal
     case power
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .usage: return "Nutzung"
+        case .thermal: return "Thermik"
+        case .power: return "Strom"
+        }
+    }
+}
+
+struct MenuBarGroupSection: Identifiable {
+    let group: MenuBarMetricGroup
+    let elements: [TopBarElement]
+
+    var id: MenuBarMetricGroup { group }
+}
+
+enum MenuBarTint: Equatable {
+    case normal
+    case warning
+    case critical
 }
 
 struct MenuBarMetric: Equatable {
@@ -57,19 +92,22 @@ struct MenuBarMetric: Equatable {
     let value: String
     let accessibilityLabel: String
     let group: MenuBarMetricGroup
+    let tint: MenuBarTint
 
     init(
         label: String = "",
         symbolName: String? = nil,
         value: String,
         accessibilityLabel: String? = nil,
-        group: MenuBarMetricGroup = .usage
+        group: MenuBarMetricGroup = .usage,
+        tint: MenuBarTint = .normal
     ) {
         self.label = label
         self.symbolName = symbolName
         self.value = value
         self.accessibilityLabel = accessibilityLabel ?? label
         self.group = group
+        self.tint = tint
     }
 }
 
