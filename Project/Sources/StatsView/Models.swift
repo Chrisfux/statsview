@@ -79,13 +79,6 @@ struct TemperatureReading: Identifiable {
     let value: Double
 }
 
-struct PowerReading: Identifiable {
-    let id: String
-    let label: String
-    let value: Double
-    let estimated: Bool
-}
-
 struct GPUSample {
     let name: String
     let utilization: Double
@@ -112,14 +105,14 @@ struct SystemSnapshot {
     var systemTemperature: Double?
     var temperatures: [TemperatureReading] = []
     var systemPower: Double?
-    var cpuPower: Double?
-    var gpuPower: Double?
-    var displayPower: Double?
-    var displayPowerEstimated: Bool = false
-    var powerReadings: [PowerReading] = []
     var isCharging: Bool = false
     var chargingPower: Double?
     var adapterPower: Double?
+    var isExternalPowerConnected: Bool = false
+    var batteryPercent: Int?
+    var batteryPercentAverage: TimeInterval?
+    var batteryPercentLast: TimeInterval?
+    var batteryPercentSamples: Int = 0
     var fanPercent: Double?
     var timestamp: Date = .distantPast
 
@@ -166,6 +159,24 @@ enum Format {
 
     static func wattsCompact(_ value: Double) -> String {
         "\(Int(value.rounded()))W"
+    }
+
+    static func duration(_ seconds: TimeInterval) -> String {
+        guard seconds.isFinite, seconds >= 0 else { return "–" }
+        let total = Int(seconds.rounded())
+        if total >= 3600 {
+            let hours = total / 3600
+            let minutes = (total % 3600) / 60
+            return minutes > 0 ? "\(hours) Std. \(minutes) Min." : "\(hours) Std."
+        }
+        if total >= 60 {
+            let minutes = total / 60
+            let remainingSeconds = total % 60
+            return remainingSeconds > 0
+                ? "\(minutes) Min. \(remainingSeconds) s"
+                : "\(minutes) Min."
+        }
+        return "\(total) s"
     }
 
     static func loadAverage(_ snapshot: SystemSnapshot) -> String {

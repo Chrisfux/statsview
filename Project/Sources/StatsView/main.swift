@@ -20,7 +20,10 @@ if CommandLine.arguments.contains("--dump") {
         print("CPU-Takt (Basis): \(clock)")
     }
     print("Temperaturen: \(snapshot.temperatures.map { "\($0.label)=\(Format.temperature($0.value))" }.joined(separator: ", "))")
-    print("Leistung: \(snapshot.powerReadings.map { "\($0.label)=\(Format.watts($0.value))\($0.estimated ? " (ca.)" : "")" }.joined(separator: ", "))")
+    print("Systemleistung: \(snapshot.systemPower.map(Format.watts) ?? "–")")
+    if let percent = snapshot.batteryPercent {
+        print("Akku: \(percent) %\(snapshot.isExternalPowerConnected ? " (Netzteil)" : "")")
+    }
     if let adapter = snapshot.adapterPower {
         print("Netzteil-Eingang: \(Format.watts(adapter))")
     }

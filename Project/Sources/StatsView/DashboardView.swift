@@ -127,10 +127,6 @@ struct DashboardView: View {
                 temperatureGrid
             }
 
-            if !snapshot.powerReadings.isEmpty {
-                powerGrid
-            }
-
             if snapshot.isReady && !snapshot.cores.isEmpty {
                 coreGrid
             }
@@ -161,38 +157,6 @@ struct DashboardView: View {
                             .monospacedDigit()
                     }
                 }
-            }
-        }
-    }
-
-    private var powerGrid: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            sectionTitle("Leistung")
-            LazyVGrid(
-                columns: [
-                    GridItem(.flexible(), spacing: 10),
-                    GridItem(.flexible(), spacing: 10)
-                ],
-                spacing: 5
-            ) {
-                ForEach(snapshot.powerReadings) { reading in
-                    HStack(alignment: .firstTextBaseline, spacing: 4) {
-                        Text(reading.estimated ? "\(reading.label) (ca.)" : reading.label)
-                            .font(.system(size: 10))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                        Spacer(minLength: 4)
-                        Text(Format.watts(reading.value))
-                            .font(.system(size: 10, weight: .medium, design: .monospaced))
-                            .monospacedDigit()
-                    }
-                }
-            }
-
-            if snapshot.displayPowerEstimated {
-                Text("Bildschirmverbrauch (intern) aus der Helligkeit geschätzt.")
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
             }
         }
     }
@@ -295,7 +259,43 @@ struct DashboardView: View {
                     detailRow("GPU-Speicher", gpuMemoryText(used: used, total: gpu.memoryTotal))
                 }
             }
+
+            if let percent = snapshot.batteryPercent {
+                batteryDrainRow(percent: percent)
+            }
         }
+    }
+
+    private func batteryDrainRow(percent: Int) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            detailRow("Akku (\(percent) %)", batteryDrainText)
+
+            if let last = snapshot.batteryPercentLast {
+                Text("zuletzt \(Format.duration(last))")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+        }
+        .help(batteryDrainHelp)
+    }
+
+    private var batteryDrainText: String {
+        guard let average = snapshot.batteryPercentAverage else {
+            return snapshot.isExternalPowerConnected ? "am Netzteil" : "wird gemessen…"
+        }
+        return "Ø \(Format.duration(average)) / 1 %"
+    }
+
+    private var batteryDrainHelp: String {
+        if snapshot.batteryPercentSamples == 0 {
+            return snapshot.isExternalPowerConnected
+                ? "Am Netzteil. Die Messung startet ab dem zweiten Prozentpunkt nach dem Abziehen."
+                : "Die Messung startet ab dem zweiten Prozentpunkt nach dem Abziehen."
+        }
+        return "Durchschnittliche Zeit pro verlorenem Prozentpunkt auf Akku "
+            + "(\(snapshot.batteryPercentSamples) Messungen). Der erste "
+            + "Prozentpunkt nach dem Abziehen wird nicht mitgezählt."
     }
 
     private func gpuMemoryText(used: UInt64, total: UInt64?) -> String {

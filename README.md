@@ -8,7 +8,8 @@ Leichtgewichtige macOS-Menüleisten-App für CPU-, GPU-, Temperatur- und Leistun
 - Das Dropdown zeigt immer die vollständige Detailansicht
 - CPU- und GPU-Auslastung, Arbeitsspeicher
 - Temperaturen über SMC (CPU, GPU, System und weitere Sensoren)
-- Leistung: System gesamt, CPU, GPU und interner Bildschirm
+- Systemleistung in der Menüleiste
+- Durchschnittliche Akkulaufzeit pro verlorenem Prozentpunkt im Dropdown
 - Einstellbares Aktualisierungsintervall (Standard: 3 s)
 - Autostart beim Anmelden
 - Komplettes Deinstallieren über das Zahnrad-Menü
@@ -113,8 +114,11 @@ Ein GitLab-Release ist dafür nicht nötig; das DMG wird direkt aus dem Reposito
 
 - Der echte CPU-Takt ist ohne Root-Rechte nicht verfügbar. Angezeigt wird der Basis-Takt;
   auf Apple Silicon gibt es keinen öffentlichen Taktwert.
-- Die Bildschirmleistung ist auf Intel-Macs nicht direkt messbar und wird aus der Helligkeit
-  geschätzt (im Dropdown als „ca.“ markiert).
+- Der erste Prozentpunkt nach dem Abziehen des Netzteils wird nicht für die
+  Akku-Durchschnittsmessung verwendet, da er eine beliebig lange Ladezeit enthalten kann.
+- Im Schlafmodus pausiert StatsView komplett; die Schlafzeit zählt nicht zur Messung.
+  Ändert sich der Akkustand während des Schlafs, wird dieser Zeitraum übersprungen und
+  der nächste Prozentpunkt wieder normal gemessen.
 - Es wird die aktive GPU angezeigt.
 - Deinstallation: Zahnrad → **App deinstallieren…**. Einstellungen, Caches, Autostart und
   Login-Eintrag werden entfernt; die App wandert in den Papierkorb.

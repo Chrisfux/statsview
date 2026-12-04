@@ -10,7 +10,6 @@ struct SamplingScope {
     var needsMemory: Bool
     var needsLoadAverage: Bool
     var needsCoreLoads: Bool
-    var needsDisplayPower: Bool
     var needsDetailedReadings: Bool
     var needsFan: Bool
     var needsBatteryInfo: Bool
@@ -23,12 +22,11 @@ struct SamplingScope {
         needsMemory: true,
         needsLoadAverage: true,
         needsCoreLoads: true,
-        needsDisplayPower: true,
         needsDetailedReadings: true,
         needsFan: true,
         needsBatteryInfo: true,
         temperatureScope: .full,
-        powerScope: .full
+        powerScope: .system
     )
 
     static func bar(for elements: Set<TopBarElement>) -> SamplingScope {
@@ -39,10 +37,12 @@ struct SamplingScope {
             needsMemory: elements.contains(.ram),
             needsLoadAverage: false,
             needsCoreLoads: false,
-            needsDisplayPower: false,
             needsDetailedReadings: false,
             needsFan: elements.contains(.fan),
-            needsBatteryInfo: wantsPower,
+            // Battery level is always sampled: it is a single cheap IOKit
+            // lookup and lets the drain tracker keep measuring while the
+            // dropdown is closed.
+            needsBatteryInfo: true,
             temperatureScope: elements.contains(.temperature) ? .cpu : .none,
             powerScope: wantsPower ? .system : .none
         )
@@ -128,6 +128,8 @@ final class SystemSampler {
             snapshot.isCharging = battery.isCharging
             snapshot.chargingPower = battery.chargingWatts
             snapshot.adapterPower = battery.adapterWatts
+            snapshot.isExternalPowerConnected = battery.externalConnected
+            snapshot.batteryPercent = battery.percent
         }
         snapshot.fanPercent = scope.needsFan ? smcReader?.sampleFanPercent() : nil
 
@@ -140,30 +142,13 @@ final class SystemSampler {
             : []
 
         let smcPower = smcReader?.samplePower(scope: scope.powerScope) ?? .empty
-        let ioPower = scope.needsDetailedReadings ? ioReportReader()?.sample() : nil
+        // IOReport is only needed as a fallback when SMC does not expose the
+        // total system power. Avoid the extra work whenever possible.
+        let ioPower = scope.needsDetailedReadings && smcPower.system == nil
+            ? ioReportReader()?.sample()
+            : nil
 
         snapshot.systemPower = smcPower.system ?? ioPower?.total
-        snapshot.cpuPower = firstPositive([ioPower?.cpu, smcPower.cpu])
-            ?? ioPower?.cpu
-            ?? smcPower.cpu
-        snapshot.gpuPower = firstPositive([gpu?.power, ioPower?.gpu, smcPower.gpu])
-            ?? gpu?.power
-            ?? ioPower?.gpu
-            ?? smcPower.gpu
-
-        if scope.needsDisplayPower {
-            if let display = smcPower.display {
-                snapshot.displayPower = display
-                snapshot.displayPowerEstimated = false
-            } else if let estimated = estimatedDisplayPower() {
-                snapshot.displayPower = estimated
-                snapshot.displayPowerEstimated = true
-            }
-        }
-
-        snapshot.powerReadings = scope.needsDetailedReadings
-            ? powerReadings(for: snapshot)
-            : []
         snapshot.timestamp = Date()
         return snapshot
     }
@@ -179,15 +164,6 @@ final class SystemSampler {
             return "E\(index + 1)"
         }
         return "P\(index - efficiencyCoreCount + 1)"
-    }
-
-    private func firstPositive(_ values: [Double?]) -> Double? {
-        for value in values {
-            if let value, value > 0 {
-                return value
-            }
-        }
-        return nil
     }
 
     private func differs(_ value: Double?, from other: Double?) -> Bool {
@@ -238,43 +214,18 @@ final class SystemSampler {
         return readings
     }
 
-    private func powerReadings(for snapshot: SystemSnapshot) -> [PowerReading] {
-        var readings: [PowerReading] = []
-        if let cpu = snapshot.cpuPower {
-            readings.append(PowerReading(id: "cpu", label: "CPU", value: cpu, estimated: false))
-        }
-        if let gpu = snapshot.gpuPower {
-            readings.append(PowerReading(id: "gpu", label: "GPU", value: gpu, estimated: false))
-        }
-        if let display = snapshot.displayPower {
-            readings.append(
-                PowerReading(
-                    id: "display",
-                    label: "Bildschirm",
-                    value: display,
-                    estimated: snapshot.displayPowerEstimated
-                )
-            )
-        }
-        if let system = snapshot.systemPower {
-            readings.append(PowerReading(id: "system", label: "System", value: system, estimated: false))
-        }
-        if let charging = snapshot.chargingPower {
-            readings.append(PowerReading(id: "charging", label: "Laden", value: charging, estimated: false))
-        }
-        return readings
-    }
-
     private func sampleBatteryPower() -> (
         isCharging: Bool,
         chargingWatts: Double?,
-        adapterWatts: Double?
+        adapterWatts: Double?,
+        percent: Int?,
+        externalConnected: Bool
     ) {
         let service = IOServiceGetMatchingService(
             kIOMainPortDefault,
             IOServiceMatching("AppleSmartBattery")
         )
-        guard service != 0 else { return (false, nil, nil) }
+        guard service != 0 else { return (false, nil, nil, nil, false) }
         defer { IOObjectRelease(service) }
 
         func property(_ key: String) -> Any? {
@@ -291,8 +242,21 @@ final class SystemSampler {
         }
 
         let externalConnected = number("ExternalConnected")?.boolValue ?? false
+
+        let percent: Int?
+        if let current = number("CurrentCapacity")?.doubleValue,
+           let maximum = number("MaxCapacity")?.doubleValue,
+           maximum > 0 {
+            // On most Macs MaxCapacity is 100 and CurrentCapacity already is a
+            // percentage; some models report raw mAh values instead.
+            let value = maximum <= 100 ? current : current / maximum * 100
+            percent = Int(min(max(value, 0), 100).rounded())
+        } else {
+            percent = nil
+        }
+
         guard externalConnected else {
-            return (false, nil, nil)
+            return (false, nil, nil, percent, false)
         }
 
         let telemetry = property("PowerTelemetryData") as? [String: Any]
@@ -312,53 +276,18 @@ final class SystemSampler {
 
         let isCharging = number("IsCharging")?.boolValue ?? false
         guard isCharging else {
-            return (false, nil, adapterWatts)
+            return (false, nil, adapterWatts, percent, true)
         }
 
         guard let voltage = number("Voltage")?.doubleValue,
               voltage > 0,
               let current = number("InstantAmperage")?.doubleValue
                 ?? number("Amperage")?.doubleValue else {
-            return (true, nil, adapterWatts)
+            return (true, nil, adapterWatts, percent, true)
         }
 
         let watts = abs(current) * voltage / 1_000_000.0
-        return (true, watts > 0.05 ? watts : nil, adapterWatts)
-    }
-
-    private func estimatedDisplayPower() -> Double? {
-        var displayCount: UInt32 = 0
-        guard CGGetActiveDisplayList(0, nil, &displayCount) == .success, displayCount > 0 else {
-            return nil
-        }
-
-        var displays = [CGDirectDisplayID](repeating: 0, count: Int(displayCount))
-        guard CGGetActiveDisplayList(displayCount, &displays, &displayCount) == .success else {
-            return nil
-        }
-        guard displays.contains(where: { CGDisplayIsBuiltin($0) != 0 }) else {
-            return nil
-        }
-
-        let service = IOServiceGetMatchingService(
-            kIOMainPortDefault,
-            IOServiceMatching("AppleBacklightDisplay")
-        )
-        guard service != 0 else { return nil }
-        defer { IOObjectRelease(service) }
-
-        var brightness: Float = 0
-        guard IODisplayGetFloatParameter(
-            service,
-            0,
-            kIODisplayBrightnessKey as CFString,
-            &brightness
-        ) == KERN_SUCCESS else {
-            return nil
-        }
-
-        let normalized = min(max(Double(brightness), 0), 1)
-        return 2.0 + 6.5 * normalized
+        return (true, watts > 0.05 ? watts : nil, adapterWatts, percent, true)
     }
 
     private func sampleCPU(includeCores: Bool) -> (total: Double, cores: [CoreLoad]) {

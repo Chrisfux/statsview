@@ -32,9 +32,11 @@ final class SystemMonitor: ObservableObject {
     }
 
     private let sampler = SystemSampler()
+    private let batteryTracker = BatteryDrainTracker()
     private var timer: Timer?
     private var panelVisible = false
     private var isPaused = false
+    private var systemSleeping = false
     private var started = false
     private var workspaceObservers: [NSObjectProtocol] = []
 
@@ -181,7 +183,20 @@ final class SystemMonitor: ObservableObject {
     }
 
     private func sampleNow() {
-        snapshot = sampler.sample(scope: samplingScope)
+        // While asleep there must be no sensor reads at all.
+        guard !isPaused else { return }
+
+        var next = sampler.sample(scope: samplingScope)
+        let drain = batteryTracker.update(
+            percent: next.batteryPercent,
+            externalConnected: next.isExternalPowerConnected,
+            now: next.timestamp
+        )
+        next.batteryPercent = drain.percent
+        next.batteryPercentAverage = drain.averageDuration
+        next.batteryPercentLast = drain.lastDuration
+        next.batteryPercentSamples = drain.sampleCount
+        snapshot = next
     }
 
     private func scheduleTimer() {
@@ -204,29 +219,37 @@ final class SystemMonitor: ObservableObject {
     private func installWorkspaceObservers() {
         let center = NSWorkspace.shared.notificationCenter
 
-        let pauseNames: [NSNotification.Name] = [
-            NSWorkspace.screensDidSleepNotification,
-            NSWorkspace.willSleepNotification
-        ]
-        let resumeNames: [NSNotification.Name] = [
-            NSWorkspace.screensDidWakeNotification,
-            NSWorkspace.didWakeNotification
-        ]
-
-        for name in pauseNames {
+        func observe(_ name: NSNotification.Name, _ handler: @escaping () -> Void) {
             workspaceObservers.append(
-                center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                    self?.pauseSampling()
+                center.addObserver(forName: name, object: nil, queue: .main) { _ in
+                    handler()
                 }
             )
         }
 
-        for name in resumeNames {
-            workspaceObservers.append(
-                center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                    self?.resumeSampling()
-                }
-            )
+        observe(NSWorkspace.screensDidSleepNotification) { [weak self] in
+            self?.pauseSampling()
+        }
+
+        observe(NSWorkspace.willSleepNotification) { [weak self] in
+            guard let self else { return }
+            // Pause the measurement clock; sleep time must not count.
+            self.systemSleeping = true
+            self.batteryTracker.pause(at: Date())
+            self.pauseSampling()
+        }
+
+        observe(NSWorkspace.screensDidWakeNotification) { [weak self] in
+            guard let self, !self.systemSleeping else { return }
+            self.resumeSampling()
+        }
+
+        observe(NSWorkspace.didWakeNotification) { [weak self] in
+            guard let self else { return }
+            // Continue the paused measurement without counting sleep time.
+            self.systemSleeping = false
+            self.batteryTracker.resume(at: Date())
+            self.resumeSampling()
         }
     }
 
