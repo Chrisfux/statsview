@@ -11,7 +11,7 @@ Leichtgewichtige macOS-Menüleisten-App für CPU-, GPU-, Temperatur- und Leistun
 - CPU- und GPU-Auslastung, Arbeitsspeicher
 - Temperaturen über SMC (CPU, GPU, System und weitere Sensoren)
 - Systemleistung in der Menüleiste
-- Eigener Akku-Bereich: Ø-Zeit pro Prozentpunkt, letzte Messung, Restlaufzeit und Verbrauchsrate
+- Eigener Akku-Bereich: Ø-Zeit pro Prozentpunkt, letzte Messung, Restlaufzeit, Verbrauchsrate, Tagesverbrauch und aktive Laufzeit seit dem Abstecken (über Neustarts hinweg)
 - Einstellbares Aktualisierungsintervall (Standard: 3 s)
 - Autostart beim Anmelden
 - Komplettes Deinstallieren über das Zahnrad-Menü
@@ -118,9 +118,19 @@ Ein GitLab-Release ist dafür nicht nötig; das DMG wird direkt aus dem Reposito
   auf Apple Silicon gibt es keinen öffentlichen Taktwert.
 - Der erste Prozentpunkt nach dem Abziehen des Netzteils wird nicht für die
   Akku-Durchschnittsmessung verwendet, da er eine beliebig lange Ladezeit enthalten kann.
-- Im Schlafmodus pausiert StatsView komplett; die Schlafzeit zählt nicht zur Messung.
-  Ändert sich der Akkustand während des Schlafs, wird dieser Zeitraum übersprungen und
-  der nächste Prozentpunkt wieder normal gemessen.
+- Im Schlafmodus pausiert StatsView komplett. Für „Ø pro 1 %“ und „Zuletzt“ zählt die
+  Schlafzeit nicht. Bleibt der Akkustand im Schlaf gleich, läuft die bereits gemessene
+  Haltezeit weiter; fällt er im Schlaf, wird dieser Abschnitt übersprungen und erst ab
+  dem nächsten Prozentpunkt wieder gemessen.
+- „Seit Abstecken (aktiv)“ zählt nur die Zeit, in der das System aktiv war, ohne
+  Schlafphasen und ohne die Zeit, in der der Mac ausgeschaltet war. Zusammen mit dem
+  Absteck-Zeitpunkt und den verbrauchten Prozentpunkten wird der Stand gespeichert und
+  nach einem Neustart fortgeführt. Die Anzeige erscheint erst, wenn StatsView das
+  Abstecken beobachtet hat oder eine gespeicherte Sitzung vorliegt; startet die App
+  bereits auf Akku ohne gespeicherte Sitzung, bleibt der Wert ausgeblendet.
+- „Heute verbraucht“ summiert nur Prozentpunkte, die im Akkubetrieb verloren gehen;
+  Ladevorgänge werden nicht gegengerechnet. Um Mitternacht beginnt die Zählung neu,
+  der Stand wird über Neustarts hinweg gespeichert.
 - Restlaufzeit und Verbrauchsrate sind Hochrechnungen aus dem bisherigen Durchschnitt
   und beziehen sich auf aktive Nutzungszeit ohne Schlafphasen.
 - Es wird die aktive GPU angezeigt.

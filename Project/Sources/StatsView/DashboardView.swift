@@ -278,12 +278,27 @@ struct DashboardView: View {
                     .foregroundStyle(.secondary)
             }
 
-            detailRow("Status", snapshot.isExternalPowerConnected ? "am Netzteil" : "auf Akku")
+            detailRow("Heute verbraucht", "\(snapshot.batteryDailyConsumedPercent) %")
+                .help(batteryDailyConsumedHelp)
+
+            if !snapshot.isExternalPowerConnected,
+               let duration = snapshot.batterySessionDuration,
+               let consumed = snapshot.batterySessionConsumedPercent {
+                let consumedText = consumed > 0 ? "−\(consumed) %" : "0 %"
+                detailRow(
+                    "Seit Abstecken (aktiv)",
+                    "\(Format.durationMinutes(duration)) · \(consumedText)"
+                )
+                .help(batterySessionHelp)
+            }
+
             detailRow("Ø pro 1 %", batteryDrainText)
 
-            if let last = snapshot.batteryPercentLast {
-                detailRow("Zuletzt", Format.duration(last))
-            }
+            detailRow(
+                "Zuletzt (1 %)",
+                snapshot.batteryPercentLast.map(Format.duration) ?? "–"
+            )
+            .help(batteryLastHelp)
 
             if !snapshot.isExternalPowerConnected {
                 if let remaining = batteryRemainingTime {
@@ -332,7 +347,50 @@ struct DashboardView: View {
             + "(\(snapshot.batteryPercentSamples) Messungen). Der erste "
             + "Prozentpunkt nach dem Abziehen wird nicht mitgezählt. "
             + "Restlaufzeit und Verbrauch sind Hochrechnungen aus diesem "
-            + "Durchschnitt; Schlafzeit zählt nicht mit."
+            + "Durchschnitt; Schlafzeit zählt nicht mit. Bleibt der Akkustand "
+            + "im Schlaf gleich, läuft die bereits gemessene Zeit weiter. Fällt "
+            + "er im Schlaf, wird dieser Abschnitt übersprungen und ab dem "
+            + "nächsten Prozentpunkt neu gemessen."
+    }
+
+    private var batteryLastHelp: String {
+        "Zeit, die der zuletzt verlorene Prozentpunkt gehalten wurde. "
+            + "Der Wert erscheint, sobald nach dem Abstecken ein vollständiger "
+            + "Prozentpunkt gemessen wurde."
+    }
+
+    private var batteryDailyConsumedHelp: String {
+        "Summe der Prozentpunkte, die heute im Akkubetrieb verloren gegangen sind. "
+            + "Ladevorgänge werden nicht gegengerechnet; um Mitternacht beginnt die "
+            + "Zählung neu. Der Stand bleibt über einen Neustart hinweg erhalten."
+    }
+
+    private var batterySessionHelp: String {
+        guard let duration = snapshot.batterySessionDuration,
+              let consumed = snapshot.batterySessionConsumedPercent else {
+            return "Zeit seit dem Abstecken des Netzteils."
+        }
+
+        let hours = duration / 3600
+        let rateText: String
+        if hours >= 0.01 {
+            let rate = Double(consumed) / hours
+            rateText = " (Ø \(Format.decimal(rate, places: 1)) %/Std.)"
+        } else {
+            rateText = ""
+        }
+
+        var text = "Nur Zeit, in der das System aktiv war, seit dem Abstecken; "
+            + "Schlafphasen und Aus-Zeit zählen nicht. "
+
+        if let start = snapshot.batterySessionStartDate {
+            text += "Sitzungsbeginn: "
+                + "\(start.formatted(date: .abbreviated, time: .shortened)). "
+        }
+
+        text += "\(consumed) Prozentpunkte verbraucht\(rateText). "
+            + "Der Wert wird über einen Neustart hinweg fortgeführt."
+        return text
     }
 
     private func gpuMemoryText(used: UInt64, total: UInt64?) -> String {

@@ -151,6 +151,11 @@ struct SystemSnapshot {
     var batteryPercentAverage: TimeInterval?
     var batteryPercentLast: TimeInterval?
     var batteryPercentSamples: Int = 0
+    var batterySessionDuration: TimeInterval?
+    var batterySessionStartPercent: Int?
+    var batterySessionConsumedPercent: Int?
+    var batterySessionStartDate: Date?
+    var batteryDailyConsumedPercent: Int = 0
     var fanPercent: Double?
     var timestamp: Date = .distantPast
 
@@ -197,6 +202,20 @@ enum Format {
 
     static func wattsCompact(_ value: Double) -> String {
         "\(Int(value.rounded()))W"
+    }
+
+    static func durationMinutes(_ seconds: TimeInterval) -> String {
+        guard seconds.isFinite, seconds >= 0 else { return "–" }
+        let totalMinutes = Int(seconds / 60)
+        if totalMinutes < 1 {
+            return "< 1 Min."
+        }
+        if totalMinutes >= 60 {
+            let hours = totalMinutes / 60
+            let minutes = totalMinutes % 60
+            return minutes > 0 ? "\(hours) Std. \(minutes) Min." : "\(hours) Std."
+        }
+        return "\(totalMinutes) Min."
     }
 
     static func duration(_ seconds: TimeInterval) -> String {

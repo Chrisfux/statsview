@@ -10,6 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let monitor = SystemMonitor()
     private var cancellables = Set<AnyCancellable>()
     private var keyMonitor: Any?
+    private var outsideClickMonitor: Any?
     private var workspaceObserver: NSObjectProtocol?
     private var resignObserver: NSObjectProtocol?
     private var sleepObservers: [NSObjectProtocol] = []
@@ -53,6 +54,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    func applicationWillTerminate(_ notification: Notification) {
+        monitor.persistState()
+    }
+
     deinit {
         let center = NSWorkspace.shared.notificationCenter
         for observer in sleepObservers {
@@ -73,7 +78,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         button.action = #selector(togglePanel(_:))
         button.title = ""
         button.image = nil
-        button.toolTip = "StatsView – CPU- und GPU-Auslastung"
 
         menuBarView = MenuBarMetricsView(frame: NSRect(x: 0, y: 0, width: 122, height: 22))
         menuBarView.autoresizingMask = [.height]
@@ -175,6 +179,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             return event
         }
+
+        outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(
+            matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]
+        ) { [weak self] _ in
+            DispatchQueue.main.async {
+                self?.handleOutsideClick()
+            }
+        }
     }
 
     private func removeEventMonitors() {
@@ -182,6 +194,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSEvent.removeMonitor(keyMonitor)
             self.keyMonitor = nil
         }
+        if let outsideClickMonitor {
+            NSEvent.removeMonitor(outsideClickMonitor)
+            self.outsideClickMonitor = nil
+        }
+    }
+
+    private func handleOutsideClick() {
+        guard let panel, panel.isVisible else { return }
+
+        let point = NSEvent.mouseLocation
+        if panel.frame.contains(point) {
+            return
+        }
+
+        if let button = statusItem?.button, let window = button.window {
+            let buttonFrame = window.convertToScreen(button.convert(button.bounds, to: nil))
+            if buttonFrame.contains(point) {
+                return
+            }
+        }
+
+        hidePanel()
     }
 
     private func makePanel(controller: NSHostingController<DropdownContainerView>) -> DropdownPanel {

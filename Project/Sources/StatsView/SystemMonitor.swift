@@ -97,6 +97,10 @@ final class SystemMonitor: ObservableObject {
         scheduleTimer()
     }
 
+    func persistState() {
+        batteryTracker.persist(at: Date())
+    }
+
     func setPanelVisible(_ visible: Bool, sampleImmediately: Bool = true) {
         guard panelVisible != visible else { return }
         panelVisible = visible
@@ -338,6 +342,11 @@ final class SystemMonitor: ObservableObject {
         next.batteryPercentAverage = drain.averageDuration
         next.batteryPercentLast = drain.lastDuration
         next.batteryPercentSamples = drain.sampleCount
+        next.batterySessionDuration = drain.sessionDuration
+        next.batterySessionStartPercent = drain.sessionStartPercent
+        next.batterySessionConsumedPercent = drain.sessionConsumedPercent
+        next.batterySessionStartDate = drain.sessionStartDate
+        next.batteryDailyConsumedPercent = drain.dailyDischargedPercent
         snapshot = next
     }
 
@@ -392,6 +401,11 @@ final class SystemMonitor: ObservableObject {
             self.systemSleeping = false
             self.batteryTracker.resume(at: Date())
             self.resumeSampling()
+        }
+
+        observe(NSWorkspace.willPowerOffNotification) { [weak self] in
+            // Flush active battery time before shutdown/logout.
+            self?.batteryTracker.persist(at: Date())
         }
     }
 
