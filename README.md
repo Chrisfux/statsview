@@ -24,10 +24,17 @@
 </p>
 
 <p align="center">
+  <a href="https://statsview.christianfuchs.dev/"><strong>Website</strong></a> ·
   <a href="#installation"><strong>Installation</strong></a> ·
   <a href="#funktionen"><strong>Funktionen</strong></a> ·
   <a href="#selbst-bauen"><strong>Selbst bauen</strong></a> ·
   <a href="https://github.com/Chrisfux/statsview/releases"><strong>Alle Releases</strong></a>
+</p>
+
+<p align="center">
+  <a href="https://statsview.christianfuchs.dev/">
+    <img src="docs/assets/screenshots/hero-scene.jpg" width="320" alt="StatsView in der macOS-Menüleiste mit geöffnetem Dashboard">
+  </a>
 </p>
 
 ## English
@@ -89,7 +96,7 @@ sind vorbereitet (siehe unten).
 - `StatsView-1.0.0.dmg` – installierbares DMG (im Repository)
 - `StatsView.app`, `StatsView.zip` – lokale Build-Artefakte
 - `Project/` – Quellcode, `Info.plist`, `Package.swift`, Icon und Build-Skripte
-- `docs/` – Logo und Download-Button für die README
+- `docs/` – Website (GitHub Pages), Screenshots, Logo und Download-Button
 - `README.md`, `.gitignore` – Repository-Metadaten
 
 ## Voraussetzungen
