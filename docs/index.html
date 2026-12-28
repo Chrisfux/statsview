@@ -73,7 +73,8 @@
       "CPU, GPU, RAM, fan speed, temperature, system power and adapter input in the menu bar",
       "Battery tracking with average time per 1% drop, last measurement, active time since unplugging and daily drain",
       "Sleep-aware battery measurement that excludes sleep and persists across restarts",
-      "Universal binary for Apple Silicon and Intel"
+      "Universal binary for Apple Silicon and Intel",
+      "Customizable menu bar metrics, drag-and-drop groups, color highlights, adjustable refresh interval and launch at login"
     ]
   }
   </script>
@@ -135,7 +136,7 @@
         "name": "Can I choose what appears in the menu bar?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Yes. You can pick CPU, GPU, RAM, fan speed, temperature and power, reorder elements within their groups and reorder whole groups. Groups stay together, separated by a divider."
+          "text": "Yes. You can pick CPU, GPU, RAM, fan speed, temperature and power, reorder elements within their groups and reorder whole groups by drag and drop. Groups stay together, separated by a divider. The settings panel also lets you toggle color highlights, choose a refresh interval from 0.5 to 10 seconds and enable launch at login."
         }
       },
       {
@@ -187,6 +188,7 @@
         <a href="#lightweight">Lightweight</a>
         <a href="#battery">Battery</a>
         <a href="#features">Features</a>
+        <a href="#customize">Customize</a>
         <a href="#screenshots">Screenshots</a>
         <a href="#faq">FAQ</a>
       </nav>
@@ -520,7 +522,59 @@
       </div>
     </section>
 
-    <section id="screenshots" class="section section-tinted">
+    <section id="customize" class="section section-tinted">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Customize</p>
+          <h2>Your menu bar. <span class="gradient-text">Your rules.</span></h2>
+          <p class="section-lead">StatsView is not a fixed dashboard. Pick exactly which values live in your menu bar, group and order them your way, switch color highlights on or off, and choose the update pace that fits your Mac. Changes show up immediately — no restart, no config files.</p>
+        </div>
+
+        <div class="customize-grid">
+          <div class="customize-visual">
+            <figure class="shot-frame">
+              <img src="assets/screenshots/settings.jpg" width="680" height="1342" alt="StatsView settings panel with top bar metrics grouped as Usage, Thermal and Power, a color highlight toggle, refresh interval and launch at login option." loading="lazy">
+            </figure>
+            <div class="battery-callout">
+              <span class="callout-icon"><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg></span>
+              <div>
+                <strong>Top bar, display &amp; general — in one place</strong>
+                <span>Every option in the settings panel takes effect immediately in the menu bar and dashboard.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="battery-cards customize-cards">
+            <div class="battery-card">
+              <h3><svg class="icon" aria-hidden="true"><use href="#i-chip"/></svg> Pick your metrics</h3>
+              <p>Show CPU, GPU, RAM, fan speed, temperature and power — or hide any of them. At least one metric stays visible.</p>
+            </div>
+            <div class="battery-card">
+              <h3><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg> Drag, drop, reorder</h3>
+              <p>Move whole groups such as Usage, Thermal and Power by drag &amp; drop, and use the arrows to reorder elements inside a group. Groups stay together, separated by a divider.</p>
+            </div>
+            <div class="battery-card">
+              <h3><svg class="icon" aria-hidden="true"><use href="#i-thermo"/></svg> Color highlights</h3>
+              <p>Turn color-coded load on or off: CPU and GPU shift to orange from 70% and red from 90%, while RAM follows memory pressure.</p>
+            </div>
+            <div class="battery-card">
+              <h3><svg class="icon" aria-hidden="true"><use href="#i-timer"/></svg> Your update pace</h3>
+              <p>Choose a refresh interval from 0.5 to 10 seconds. The default is 3 seconds; a slower interval means even less sampling activity.</p>
+            </div>
+            <div class="battery-card">
+              <h3><svg class="icon" aria-hidden="true"><use href="#i-power"/></svg> Launch at login</h3>
+              <p>Let StatsView start quietly with your Mac. No Dock icon, no setup wizard, no extra login helper.</p>
+            </div>
+            <div class="battery-card">
+              <h3><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg> Clean uninstall</h3>
+              <p>The settings panel also includes a built-in uninstaller that removes preferences, caches and the login item, then moves the app to the Trash.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="screenshots" class="section">
       <div class="container">
         <div class="section-head center">
           <p class="eyebrow">Screenshots</p>
@@ -637,7 +691,7 @@
           </details>
           <details>
             <summary>Can I choose what appears in the menu bar?</summary>
-            <p>Yes. You can pick CPU, GPU, RAM, fan speed, temperature and power, reorder elements within their groups and reorder whole groups. Groups stay together, separated by a divider.</p>
+            <p>Yes. You can pick CPU, GPU, RAM, fan speed, temperature and power, reorder elements within their groups and reorder whole groups by drag and drop. Groups stay together, separated by a divider. The settings panel also lets you toggle color highlights, choose a refresh interval from 0.5 to 10 seconds and enable launch at login.</p>
           </details>
           <details>
             <summary>How do I uninstall StatsView?</summary>

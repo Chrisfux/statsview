@@ -1043,6 +1043,42 @@ html[lang="de"] .chip-ram {
   line-height: 1.56;
 }
 
+/* Customize */
+
+.customize-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+  gap: 36px;
+  align-items: center;
+}
+
+.customize-visual {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 374px;
+  margin-inline: auto;
+}
+
+.customize-visual .shot-frame {
+  margin: 0;
+  overflow: hidden;
+  border-radius: 26px;
+  background: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: var(--shadow-md);
+}
+
+.customize-visual .shot-frame img {
+  width: 100%;
+  height: auto;
+}
+
+.customize-cards .battery-card {
+  padding: 19px 19px 18px;
+}
+
 /* Features */
 
 .features-grid {
@@ -1545,7 +1581,8 @@ html[lang="de"] .chip-ram {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .battery-grid {
+  .battery-grid,
+  .customize-grid {
     grid-template-columns: 1fr;
     gap: 26px;
   }

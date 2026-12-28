@@ -73,7 +73,8 @@
       "CPU, GPU, RAM, Lüftergeschwindigkeit, Temperatur, Systemleistung und Netzteil-Eingang in der Menüleiste",
       "Akku-Analyse mit durchschnittlicher Zeit pro 1 % Verlust, letzter Messung, aktiver Zeit seit dem Abstecken und Tagesverbrauch",
       "Schlafbewusste Akku-Messung, die Schlafzeit ausschließt und über Neustarts hinweg gespeichert bleibt",
-      "Universal Binary für Apple Silicon und Intel"
+      "Universal Binary für Apple Silicon und Intel",
+      "Anpassbare Menüleisten-Werte, Gruppen per Drag & Drop, Farbakzente, einstellbares Aktualisierungsintervall und Autostart beim Anmelden"
     ]
   }
   </script>
@@ -135,7 +136,7 @@
         "name": "Kann ich wählen, was in der Menüleiste erscheint?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Ja. Du kannst CPU, GPU, RAM, Lüftergeschwindigkeit, Temperatur und Leistung auswählen, Elemente innerhalb ihrer Gruppen und ganze Gruppen neu anordnen. Gruppen bleiben zusammen und werden durch einen Trenner getrennt."
+          "text": "Ja. Du kannst CPU, GPU, RAM, Lüftergeschwindigkeit, Temperatur und Leistung auswählen, Elemente innerhalb ihrer Gruppen und ganze Gruppen per Drag & Drop neu anordnen. Gruppen bleiben zusammen und werden durch einen Trenner getrennt. Im Einstellungs-Panel kannst du außerdem Farbakzente ein- oder ausschalten, ein Aktualisierungsintervall von 0,5 bis 10 Sekunden wählen und den Autostart beim Anmelden aktivieren."
         }
       },
       {
@@ -184,6 +185,7 @@
         <a href="#lightweight">Leichtgewicht</a>
         <a href="#battery">Akku</a>
         <a href="#features">Funktionen</a>
+        <a href="#customize">Anpassen</a>
         <a href="#screenshots">Screenshots</a>
         <a href="#faq">FAQ</a>
       </nav>
@@ -517,7 +519,59 @@
       </div>
     </section>
 
-    <section id="screenshots" class="section section-tinted">
+    <section id="customize" class="section section-tinted">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Anpassen</p>
+          <h2>Deine Menüleiste. <span class="gradient-text">Deine Regeln.</span></h2>
+          <p class="section-lead">StatsView ist kein starres Dashboard. Wähle genau, welche Werte in deiner Menüleiste stehen, ordne Gruppen und Elemente nach deinen Wünschen, schalte Farbakzente ein oder aus und bestimme das Aktualisierungstempo, das zu deinem Mac passt. Änderungen sind sofort sichtbar – ohne Neustart und ohne Konfigurationsdateien.</p>
+        </div>
+
+        <div class="customize-grid">
+          <div class="customize-visual">
+            <figure class="shot-frame">
+              <img src="../assets/screenshots/settings.jpg" width="680" height="1342" alt="StatsView Einstellungen mit Top-Leiste nach Gruppen (Nutzung, Thermik, Strom), Schalter für farbige Hervorhebung, Aktualisierungsintervall und Autostart." loading="lazy">
+            </figure>
+            <div class="battery-callout">
+              <span class="callout-icon"><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg></span>
+              <div>
+                <strong>Top-Leiste, Darstellung &amp; Allgemein – an einem Ort</strong>
+                <span>Jede Option im Einstellungs-Panel wirkt sofort in Menüleiste und Dashboard.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="battery-cards customize-cards">
+            <div class="battery-card">
+              <h3><svg class="icon" aria-hidden="true"><use href="#i-chip"/></svg> Metriken auswählen</h3>
+              <p>Zeige CPU, GPU, RAM, Lüftergeschwindigkeit, Temperatur und Leistung – oder blende einzelne Werte aus. Mindestens ein Wert bleibt sichtbar.</p>
+            </div>
+            <div class="battery-card">
+              <h3><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg> Ziehen, ablegen, sortieren</h3>
+              <p>Verschiebe ganze Gruppen wie Nutzung, Thermik und Strom per Drag &amp; Drop und sortiere Elemente innerhalb einer Gruppe über die Pfeile. Gruppen bleiben zusammen und werden durch einen Trenner getrennt.</p>
+            </div>
+            <div class="battery-card">
+              <h3><svg class="icon" aria-hidden="true"><use href="#i-thermo"/></svg> Farbakzente</h3>
+              <p>Schalte die farbige Auslastungsanzeige ein oder aus: CPU und GPU wechseln ab 70 % zu Orange und ab 90 % zu Rot, RAM folgt dem Speicherdruck.</p>
+            </div>
+            <div class="battery-card">
+              <h3><svg class="icon" aria-hidden="true"><use href="#i-timer"/></svg> Dein Aktualisierungstempo</h3>
+              <p>Wähle ein Intervall von 0,5 bis 10 Sekunden. Standard sind 3 Sekunden; ein langsameres Intervall bedeutet noch weniger Sampling-Aktivität.</p>
+            </div>
+            <div class="battery-card">
+              <h3><svg class="icon" aria-hidden="true"><use href="#i-power"/></svg> Beim Anmelden öffnen</h3>
+              <p>Lass StatsView leise mit deinem Mac starten. Kein Dock-Icon, kein Einrichtungsassistent, kein zusätzlicher Login-Helfer.</p>
+            </div>
+            <div class="battery-card">
+              <h3><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg> Sauber deinstallieren</h3>
+              <p>Das Einstellungs-Panel enthält außerdem einen eingebauten Deinstaller, der Einstellungen, Caches und den Login-Eintrag entfernt und die App in den Papierkorb verschiebt.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="screenshots" class="section">
       <div class="container">
         <div class="section-head center">
           <p class="eyebrow">Screenshots</p>
@@ -634,7 +688,7 @@
           </details>
           <details>
             <summary>Kann ich wählen, was in der Menüleiste erscheint?</summary>
-            <p>Ja. Du kannst CPU, GPU, RAM, Lüftergeschwindigkeit, Temperatur und Leistung auswählen, Elemente innerhalb ihrer Gruppen und ganze Gruppen neu anordnen. Gruppen bleiben zusammen und werden durch einen Trenner getrennt.</p>
+            <p>Ja. Du kannst CPU, GPU, RAM, Lüftergeschwindigkeit, Temperatur und Leistung auswählen, Elemente innerhalb ihrer Gruppen und ganze Gruppen per Drag &amp; Drop neu anordnen. Gruppen bleiben zusammen und werden durch einen Trenner getrennt. Im Einstellungs-Panel kannst du außerdem Farbakzente ein- oder ausschalten, ein Aktualisierungsintervall von 0,5 bis 10 Sekunden wählen und den Autostart beim Anmelden aktivieren.</p>
           </details>
           <details>
             <summary>Wie deinstalliere ich StatsView?</summary>
