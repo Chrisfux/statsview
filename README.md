@@ -1,6 +1,16 @@
 # StatsView
 
+[![Latest release](https://img.shields.io/github/v/release/Chrisfux/statsview)](https://github.com/Chrisfux/statsview/releases/latest)
+
 Leichtgewichtige macOS-Menüleisten-App für CPU-, GPU-, Temperatur- und Leistungswerte.
+
+**Download:** [Neueste Version herunterladen](https://github.com/Chrisfux/statsview/releases/latest) (DMG, ca. 2,3 MB)
+
+## English
+
+StatsView is a lightweight macOS menu bar app showing CPU, GPU, RAM, fan speed, temperature, power and battery statistics. It is a universal binary for Apple Silicon and Intel, requires macOS 14 or later, makes no network connections and collects no data.
+
+Download the latest `StatsView-<version>.dmg` from [Releases](https://github.com/Chrisfux/statsview/releases/latest), open it, drag **StatsView.app** into **Applications**, and launch it. The app is not notarized yet, so on first launch use **Right-click → Open → Open** or allow it under **System Settings → Privacy & Security → Open Anyway**.
 
 ## Funktionen
 
@@ -18,10 +28,10 @@ Leichtgewichtige macOS-Menüleisten-App für CPU-, GPU-, Temperatur- und Leistun
 - Universal-Binary für Intel und Apple Silicon
 - Keine Netzwerkverbindungen, keine Datensammlung
 
-## Installation für Kolleg:innen
+## Installation
 
-1. Repository klonen.
-2. `StatsView-1.0.0.dmg` im Projektordner öffnen.
+1. `StatsView-1.0.0.dmg` von [GitHub Releases](https://github.com/Chrisfux/statsview/releases/latest) herunterladen (oder im Projektordner öffnen).
+2. Das DMG öffnen.
 3. **StatsView.app** in den Ordner **Programme** ziehen.
 4. StatsView per Doppelklick starten.
 
@@ -34,7 +44,7 @@ Beim ersten Start blockiert macOS die App, weil sie nicht notarisiert ist. Einma
 Danach startet StatsView bei jedem Doppelklick normal. Die App erscheint nur in der
 Menüleiste, nicht im Dock.
 
-Das DMG liegt direkt im Repository, damit nach dem Klonen kein Release-Download nötig ist.
+Das DMG ist sowohl als Release-Asset als auch direkt im Repository enthalten.
 
 ### Optional: Notarisierung
 
@@ -109,8 +119,14 @@ stapelt das Ticket. Danach funktioniert der Doppelklick auf anderen Macs ohne R�
 1. Optional die Version in `Project/Info.plist` (`CFBundleShortVersionString`) anpassen.
 2. `./Project/Scripts/package.sh` ausführen.
 3. Das neue `StatsView-<version>.dmg` committen und pushen.
+4. Einen neuen GitHub-Release mit DMG und ZIP anlegen:
 
-Ein GitLab-Release ist dafür nicht nötig; das DMG wird direkt aus dem Repository geöffnet.
+```bash
+gh release create v<version> StatsView-<version>.dmg StatsView.zip \
+  --title "StatsView <version>" --notes "Änderungen dieser Version"
+```
+
+Das DMG wird direkt im Repository und als Release-Asset bereitgestellt.
 
 ## Hinweise
 
