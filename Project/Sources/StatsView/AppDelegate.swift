@@ -253,12 +253,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let screen = window.screen ?? NSScreen.main
         let screenFrame = screen?.frame ?? buttonScreen
 
-        // Fixed offset from the status item's right edge. The arrow is ~53 pt
-        // from the panel's right edge, so it sits ~23 pt inside the status item
-        // even when only one 38 pt metric is visible. Keeping this offset fixed
-        // prevents the panel from jumping when metrics are added or removed.
-        let rightEdge = min(buttonScreen.maxX + 30, screenFrame.maxX - 8)
+        // The dropdown surface has 18 pt of transparent shadow padding on its
+        // trailing edge, so aligning the window 26 pt past the status item's
+        // right edge places the glass panel 8 pt beyond it. The fixed offset
+        // keeps the panel from jumping when metrics are added or removed.
+        let rightEdge = min(buttonScreen.maxX + 26, screenFrame.maxX - 8)
         let x = max(rightEdge - size.width, screenFrame.minX + 8)
+        // The container adds 10 pt of transparent shadow padding above the
+        // glass panel, leaving a small gap below the menu bar.
         let top = buttonScreen.minY
         panel.setFrame(
             NSRect(x: x, y: top - size.height, width: size.width, height: size.height),
