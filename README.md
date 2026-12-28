@@ -66,11 +66,12 @@ Download the latest `StatsView-<version>.dmg` from [Releases](https://github.com
 ### Technik & Datenschutz
 
 - **Universal-Binary:** Läuft nativ auf Apple Silicon und Intel
+- **Sprache:** Automatisch Deutsch oder Englisch – je nach Systemsprache
 - **Lokal & privat:** Keine Netzwerkverbindungen, keine Datensammlung
 
 ## Installation
 
-1. **[Neueste Version herunterladen](https://github.com/Chrisfux/statsview/releases/latest)** (`StatsView-1.0.0.dmg`, ca. 2,3 MB).
+1. **[Neueste Version herunterladen](https://github.com/Chrisfux/statsview/releases/latest)** (`StatsView-1.1.0.dmg`, ca. 2,3 MB).
 2. DMG öffnen und **StatsView.app** in den Ordner **Programme** ziehen.
 3. StatsView per Doppelklick starten.
 
@@ -93,7 +94,7 @@ sind vorbereitet (siehe unten).
 
 ## Projektstruktur
 
-- `StatsView-1.0.0.dmg` – installierbares DMG (im Repository)
+- `StatsView-1.1.0.dmg` – installierbares DMG (im Repository)
 - `StatsView.app`, `StatsView.zip` – lokale Build-Artefakte
 - `Project/` – Quellcode, `Info.plist`, `Package.swift`, Icon und Build-Skripte
 - `docs/` – Website (GitHub Pages), Screenshots, Logo und Download-Button
@@ -122,7 +123,7 @@ Ein Release-Paket (DMG + ZIP) entsteht mit:
 
 Ergebnis:
 
-- `StatsView-1.0.0.dmg`
+- `StatsView-1.1.0.dmg`
 - `StatsView.zip`
 
 ## Optional: Signieren und notarisieren
