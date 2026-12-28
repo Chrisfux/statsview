@@ -18,9 +18,9 @@
   <a href="https://github.com/Chrisfux/statsview/releases/latest">
     <img alt="Latest release" src="https://img.shields.io/github/v/release/Chrisfux/statsview?style=flat-square&amp;label=Release&amp;labelColor=6D5DF6&amp;color=0F8FB0">
   </a>
-  <img alt="macOS 14 or later" src="https://img.shields.io/badge/macOS-14%2B-6D5DF6?style=flat-square&amp;logo=apple&amp;logoColor=white">
-  <img alt="Universal Binary" src="https://img.shields.io/badge/Universal-Apple%20Silicon%20%7C%20Intel-0F8FB0?style=flat-square">
-  <img alt="No network connections" src="https://img.shields.io/badge/Netzwerk-keine%20Verbindungen-6D5DF6?style=flat-square">
+  <img alt="macOS 14 or later" src="https://img.shields.io/badge/macOS-14%2B-0F8FB0?style=flat-square&amp;logo=apple&amp;logoColor=white&amp;labelColor=6D5DF6">
+  <img alt="Universal Binary" src="https://img.shields.io/badge/Universal-Apple%20Silicon%20%7C%20Intel-0F8FB0?style=flat-square&amp;labelColor=6D5DF6">
+  <img alt="No network connections" src="https://img.shields.io/badge/Netzwerk-keine%20Verbindungen-0F8FB0?style=flat-square&amp;labelColor=6D5DF6">
 </p>
 
 <p align="center">
