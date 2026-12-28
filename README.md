@@ -1,10 +1,34 @@
-# StatsView
+<p align="center">
+  <img src="docs/icon.png" width="176" alt="StatsView Logo">
+</p>
 
-[![Latest release](https://img.shields.io/github/v/release/Chrisfux/statsview)](https://github.com/Chrisfux/statsview/releases/latest)
+<h1 align="center">StatsView</h1>
 
-Leichtgewichtige macOS-Menüleisten-App für CPU-, GPU-, Temperatur- und Leistungswerte.
+<p align="center">
+  <strong>Leichtgewichtige macOS-Menüleisten-App für CPU, GPU, RAM, Temperatur, Lüfter, Strom und Akku.</strong>
+</p>
 
-**Download:** [Neueste Version herunterladen](https://github.com/Chrisfux/statsview/releases/latest) (DMG, ca. 2,3 MB)
+<p align="center">
+  <a href="https://github.com/Chrisfux/statsview/releases/latest">
+    <img src="docs/download-button.svg" alt="Download StatsView for macOS" height="64">
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/Chrisfux/statsview/releases/latest">
+    <img alt="Latest release" src="https://img.shields.io/github/v/release/Chrisfux/statsview?style=flat-square&amp;label=Release&amp;labelColor=6D5DF6&amp;color=0F8FB0">
+  </a>
+  <img alt="macOS 14 or later" src="https://img.shields.io/badge/macOS-14%2B-6D5DF6?style=flat-square&amp;logo=apple&amp;logoColor=white">
+  <img alt="Universal Binary" src="https://img.shields.io/badge/Universal-Apple%20Silicon%20%7C%20Intel-0F8FB0?style=flat-square">
+  <img alt="No network connections" src="https://img.shields.io/badge/Netzwerk-keine%20Verbindungen-6D5DF6?style=flat-square">
+</p>
+
+<p align="center">
+  <a href="#installation"><strong>Installation</strong></a> ·
+  <a href="#funktionen"><strong>Funktionen</strong></a> ·
+  <a href="#selbst-bauen"><strong>Selbst bauen</strong></a> ·
+  <a href="https://github.com/Chrisfux/statsview/releases"><strong>Alle Releases</strong></a>
+</p>
 
 ## English
 
@@ -14,35 +38,42 @@ Download the latest `StatsView-<version>.dmg` from [Releases](https://github.com
 
 ## Funktionen
 
-- Frei wählbare Top-Bar-Elemente: CPU, GPU, RAM, Lüftergeschwindigkeit, Temperatur und Strom
-- Reihenfolge von Gruppen und Elementen anpassbar; Gruppen bleiben zusammen
-- Optional farbliche Hervorhebung: CPU/GPU ab 70 % orange, ab 90 % rot; RAM nach Speicherdruck
-- Das Dropdown zeigt immer die vollständige Detailansicht
-- CPU- und GPU-Auslastung, Arbeitsspeicher
-- Temperaturen über SMC (CPU, GPU, System und weitere Sensoren)
-- Systemleistung in der Menüleiste
-- Eigener Akku-Bereich: Ø-Zeit pro Prozentpunkt, letzte Messung, Restlaufzeit, Verbrauchsrate, Tagesverbrauch und aktive Laufzeit seit dem Abstecken (über Neustarts hinweg)
-- Einstellbares Aktualisierungsintervall (Standard: 3 s)
-- Autostart beim Anmelden
-- Komplettes Deinstallieren über das Zahnrad-Menü
-- Universal-Binary für Intel und Apple Silicon
-- Keine Netzwerkverbindungen, keine Datensammlung
+### Überwachung
+
+- **CPU & GPU:** Auslastung, aktive GPU und Leistungsaufnahme
+- **Arbeitsspeicher:** Auslastung und Speicherdruck
+- **Temperaturen:** CPU, GPU, System und weitere Sensoren über SMC
+- **Lüfter & Strom:** Lüftergeschwindigkeit und Systemleistung
+- **Akku:** Ø-Zeit pro Prozentpunkt, letzte Messung, Restlaufzeit, Verbrauchsrate, Tagesverbrauch und aktive Laufzeit seit dem Abstecken – auch über Neustarts hinweg
+
+### Menüleiste & Bedienung
+
+- **Frei konfigurierbar:** CPU, GPU, RAM, Lüftergeschwindigkeit, Temperatur und Strom als Top-Bar-Elemente
+- **Eigene Reihenfolge:** Gruppen und Elemente lassen sich anordnen; Gruppen bleiben zusammen
+- **Farbliche Hervorhebung (optional):** CPU/GPU ab 70 % orange, ab 90 % rot; RAM nach Speicherdruck
+- **Detailansicht:** Das Dropdown zeigt immer die vollständige Detailansicht
+- **Aktualisierung:** Einstellbares Intervall (Standard: 3 s)
+- **Autostart:** Start beim Anmelden möglich
+- **Deinstallation:** Über das Zahnrad-Menü komplett entfernen
+
+### Technik & Datenschutz
+
+- **Universal-Binary:** Läuft nativ auf Apple Silicon und Intel
+- **Lokal & privat:** Keine Netzwerkverbindungen, keine Datensammlung
 
 ## Installation
 
-1. `StatsView-1.0.0.dmg` von [GitHub Releases](https://github.com/Chrisfux/statsview/releases/latest) herunterladen (oder im Projektordner öffnen).
-2. Das DMG öffnen.
-3. **StatsView.app** in den Ordner **Programme** ziehen.
-4. StatsView per Doppelklick starten.
+1. **[Neueste Version herunterladen](https://github.com/Chrisfux/statsview/releases/latest)** (`StatsView-1.0.0.dmg`, ca. 2,3 MB).
+2. DMG öffnen und **StatsView.app** in den Ordner **Programme** ziehen.
+3. StatsView per Doppelklick starten.
 
-Beim ersten Start blockiert macOS die App, weil sie nicht notarisiert ist. Einmalig bestätigen:
+> [!WARNING]
+> Die App ist noch nicht notarisiert. Beim ersten Start blockiert macOS sie deshalb. Einmalig bestätigen:
+>
+> - Rechtsklick auf die App → **Öffnen** → **Öffnen**, oder
+> - nach dem ersten Doppelklick: **Systemeinstellungen → Datenschutz & Sicherheit → „Dennoch öffnen“**.
 
-- Rechtsklick auf die App → **Öffnen** → **Öffnen**, oder
-- nach dem ersten Doppelklick: **Systemeinstellungen → Datenschutz & Sicherheit →
-  „Dennoch öffnen“**.
-
-Danach startet StatsView bei jedem Doppelklick normal. Die App erscheint nur in der
-Menüleiste, nicht im Dock.
+Danach startet StatsView bei jedem Doppelklick normal. Die App erscheint nur in der Menüleiste, nicht im Dock.
 
 Das DMG ist sowohl als Release-Asset als auch direkt im Repository enthalten.
 
@@ -58,6 +89,7 @@ sind vorbereitet (siehe unten).
 - `StatsView-1.0.0.dmg` – installierbares DMG (im Repository)
 - `StatsView.app`, `StatsView.zip` – lokale Build-Artefakte
 - `Project/` – Quellcode, `Info.plist`, `Package.swift`, Icon und Build-Skripte
+- `docs/` – Logo und Download-Button für die README
 - `README.md`, `.gitignore` – Repository-Metadaten
 
 ## Voraussetzungen
