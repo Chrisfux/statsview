@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://statsview.christianfuchs.dev/sitemap.xml

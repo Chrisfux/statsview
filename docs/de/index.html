@@ -1,0 +1,671 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StatsView – Leichtgewichtiger macOS-Menüleisten-Monitor für CPU, GPU, RAM, Temperatur &amp; Akku</title>
+  <meta name="description" content="StatsView ist ein schlanker, nativer macOS-Menüleisten-Monitor: CPU, GPU, RAM, Temperatur, Lüfter und Strom auf einen Blick – plus Akku-Analyse pro 1 % Verlust. Ohne Electron, ohne Hilfsdienste, ohne Netzwerkverbindungen.">
+  <meta name="author" content="Christian Fuchs">
+  <meta name="theme-color" content="#7c5ce6">
+  <meta name="color-scheme" content="light">
+  <link rel="canonical" href="https://statsview.christianfuchs.dev/de/">
+  <link rel="alternate" hreflang="en" href="https://statsview.christianfuchs.dev/">
+  <link rel="alternate" hreflang="de" href="https://statsview.christianfuchs.dev/de/">
+  <link rel="alternate" hreflang="x-default" href="https://statsview.christianfuchs.dev/">
+  <link rel="icon" type="image/png" href="../icon.png">
+  <link rel="apple-touch-icon" href="../icon.png">
+  <link rel="stylesheet" href="../styles.css">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="StatsView">
+  <meta property="og:locale" content="de_DE">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="StatsView – Leichtgewichtiges Mac-Monitoring. Direkt in deiner Menüleiste.">
+  <meta property="og:description" content="CPU, GPU, RAM, Temperatur, Lüfter und Leistung in der Menüleiste – plus Akku-Tracking pro 1 %. Natives Swift, kein Electron, keine Hilfsdienste, keine Netzwerkverbindungen.">
+  <meta property="og:url" content="https://statsview.christianfuchs.dev/de/">
+  <meta property="og:image" content="https://statsview.christianfuchs.dev/assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="StatsView – Leichtgewichtiges Mac-Monitoring. Direkt in deiner Menüleiste.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="StatsView – Leichtgewichtiges Mac-Monitoring. Direkt in deiner Menüleiste.">
+  <meta name="twitter:description" content="Nativer macOS-Menüleisten-Monitor für CPU, GPU, RAM, Temperatur, Lüfter, Leistung und Akkuverbrauch pro 1 %.">
+  <meta name="twitter:image" content="https://statsview.christianfuchs.dev/assets/og-image.png">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "StatsView",
+    "url": "https://statsview.christianfuchs.dev/de/",
+    "description": "Leichtgewichtiger, nativer macOS-Menüleisten-Monitor für CPU, GPU, RAM, Temperatur, Lüfter, Leistung und Akku-Analyse pro 1 % Verlust.",
+    "applicationCategory": "UtilitiesApplication",
+    "applicationSubCategory": "Systemmonitor",
+    "operatingSystem": "macOS 14 oder neuer",
+    "softwareVersion": "1.0.0",
+    "datePublished": "2026-12-28",
+    "inLanguage": ["de", "en"],
+    "isAccessibleForFree": true,
+    "image": "https://statsview.christianfuchs.dev/assets/og-image.png",
+    "screenshot": [
+      "https://statsview.christianfuchs.dev/assets/screenshots/hero-scene.jpg",
+      "https://statsview.christianfuchs.dev/assets/screenshots/dashboard.jpg",
+      "https://statsview.christianfuchs.dev/assets/screenshots/battery.jpg",
+      "https://statsview.christianfuchs.dev/assets/screenshots/menu-bar.jpg"
+    ],
+    "downloadUrl": "https://github.com/Chrisfux/statsview/releases/latest",
+    "codeRepository": "https://github.com/Chrisfux/statsview",
+    "author": {
+      "@type": "Person",
+      "name": "Christian Fuchs",
+      "url": "https://github.com/Chrisfux"
+    },
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
+    "featureList": [
+      "Native Swift-/AppKit-Menüleisten-App ohne Electron oder WebView",
+      "Ein Prozess ohne Hilfsdienste, Kernel-Extensions oder Root-Rechte",
+      "Keine Netzwerkverbindungen, keine Telemetrie",
+      "CPU, GPU, RAM, Lüftergeschwindigkeit, Temperatur, Systemleistung und Netzteil-Eingang in der Menüleiste",
+      "Akku-Analyse mit durchschnittlicher Zeit pro 1 % Verlust, letzter Messung, aktiver Zeit seit dem Abstecken und Tagesverbrauch",
+      "Schlafbewusste Akku-Messung, die Schlafzeit ausschließt und über Neustarts hinweg gespeichert bleibt",
+      "Universal Binary für Apple Silicon und Intel"
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Ist StatsView wirklich kostenlos?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Ja. StatsView ist kostenlos herunterladbar und nutzbar. Der komplette Quellcode ist auf GitHub öffentlich, und es gibt keine Konten, Werbung oder Bezahltarife."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Verbindet sich StatsView mit dem Internet oder sammelt es Daten?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Nein. StatsView öffnet keine Netzwerkverbindungen, enthält keine Telemetrie und macht keine Update-Pings. Alles wird lokal auf deinem Mac gelesen."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Warum ist StatsView leichter als viele andere Monitoring-Tools?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "StatsView ist eine native Swift-/AppKit-App ohne Electron, Chromium oder WebView. Sie läuft als einzelner Prozess ohne privilegierte Hilfsdienste oder Kernel-Extensions, sampelt bei geschlossenem Dropdown nur die gewählten Menüleisten-Werte und pausiert im Schlafmodus vollständig. Nach dem ersten Öffnen des Dashboards lag der physische Speicherbedarf auf einem Apple M1 Pro bei etwa 32 MB."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Wie funktioniert die Akku-Zeit pro 1 %?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Im Akkubetrieb misst StatsView, wie lange jeder 1-%-Drop dauert. Der erste Drop nach dem Abstecken wird ignoriert, weil er eine lange Ladezeit enthalten kann. Der Durchschnitt ist ein gleitender Mittelwert der letzten 100 gemessenen Prozent-Schritte. Schlafzeit wird nicht mitgezählt; hat sich der Akkustand im Schlaf geändert, wird dieses Intervall übersprungen und die Messung beginnt am nächsten 1-%-Schritt neu."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Läuft StatsView auf Apple Silicon und Intel Macs?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Ja. StatsView ist ein Universal Binary für Apple Silicon und Intel und benötigt macOS 14 oder neuer."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Warum zeigt macOS beim ersten Start eine Warnung?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "StatsView ist noch nicht notarisiert. Klicke beim ersten Start mit rechts auf StatsView.app, wähle Öffnen und dann noch einmal Öffnen. Alternativ kannst du die App unter Systemeinstellungen, Datenschutz und Sicherheit, Dennoch öffnen erlauben. Danach startet sie normal."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Kann ich wählen, was in der Menüleiste erscheint?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Ja. Du kannst CPU, GPU, RAM, Lüftergeschwindigkeit, Temperatur und Leistung auswählen, Elemente innerhalb ihrer Gruppen und ganze Gruppen neu anordnen. Gruppen bleiben zusammen und werden durch einen Trenner getrennt."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Wie deinstalliere ich StatsView?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Öffne das Dropdown, klicke auf das Zahnrad und wähle App deinstallieren. StatsView entfernt seine Einstellungen, Caches und den Login-Eintrag und verschiebt die App in den Papierkorb."
+        }
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+    <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-2.02c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.23-1.28-5.23-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.43-2.69 5.41-5.25 5.69.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></symbol>
+    <symbol id="i-feather" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 3.8c-7.6.2-13.1 3.1-14.9 8.6-1 3 .2 5.3 2.4 6.2 2.2.9 4.7 0 6-2.2 1.5-2.5 2.6-5.4 6.5-12.6Z"/><path d="M4 21c2.7-6 7-10.3 13-13.4"/></symbol>
+    <symbol id="i-chip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2.5"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5 8.6 8.6 0 1 0 20.5 14.2Z"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-3.8 8-10V5.2L12 2 4 5.2V12c0 6.2 8 10 8 10Z"/><path d="m8.7 11.8 2.2 2.2 4.4-4.4"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></symbol>
+    <symbol id="i-battery" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="17" height="10" rx="2.5"/><path d="M22 10.5v3"/><path d="M6 10.5v3"/></symbol>
+    <symbol id="i-timer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.2"/><path d="M9 2h6"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10m6 10V4m6 16v-7m6 7V8"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v9"/><path d="M18.4 6.3a9 9 0 1 1-12.8 0"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m6 6 1 14h10l1-14"/><path d="M10 11v5m4-5v5"/></symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v5m6-5v5"/><path d="M7 7h10v3a5 5 0 0 1-10 0V7Z"/><path d="M12 15v7"/></symbol>
+    <symbol id="i-thermo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0Z"/><path d="M12 9v8"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 5 12 2.5-6h4"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.8 19a1.2 1.2 0 0 0 1 1.8h16.4a1.2 1.2 0 0 0 1-1.8L12 3Z"/><path d="M12 9v4.5"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3.5 2"/></symbol>
+  </svg>
+
+  <a class="skip-link" href="#main">Zum Inhalt springen</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./" aria-label="StatsView Startseite">
+        <img src="../icon.png" width="36" height="36" alt="">
+        <span>StatsView</span>
+      </a>
+      <nav class="main-nav" aria-label="Hauptnavigation">
+        <a href="#lightweight">Leichtgewicht</a>
+        <a href="#battery">Akku</a>
+        <a href="#features">Funktionen</a>
+        <a href="#screenshots">Screenshots</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <div class="header-actions">
+        <a class="lang-switch" href="../" hreflang="en" lang="en" title="English version">EN</a>
+        <a class="icon-button icon-link" href="https://github.com/Chrisfux/statsview" aria-label="StatsView auf GitHub" title="GitHub">
+          <svg class="icon" aria-hidden="true"><use href="#i-github"/></svg>
+        </a>
+        <a class="btn btn-small" href="https://github.com/Chrisfux/statsview/releases/latest">
+          <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
+          Download
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="dot"></span> macOS 14+ · Universal Binary · Kostenlos</p>
+          <h1>Leichtgewichtiges Mac-Monitoring. <span class="gradient-text">Direkt in deiner Menüleiste.</span></h1>
+          <p class="lead">StatsView zeigt CPU, GPU, RAM, Temperatur, Lüftergeschwindigkeit und Leistung auf einen Blick – und misst, wie lange jedes einzelne Prozent Akku wirklich hält. Natives Swift. Kein Electron. Keine Hilfsdienste. Keine Netzwerkverbindungen.</p>
+          <div class="hero-cta">
+            <a class="btn btn-download" href="https://github.com/Chrisfux/statsview/releases/latest">
+              <span class="btn-icon"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></span>
+              <span class="btn-text"><strong>Download für macOS</strong><small>DMG · Universal Binary · ca. 2,3 MB</small></span>
+              <span class="btn-arrow" aria-hidden="true">→</span>
+            </a>
+            <a class="btn btn-ghost" href="https://github.com/Chrisfux/statsview">
+              <svg class="icon" aria-hidden="true"><use href="#i-github"/></svg>
+              Quellcode ansehen
+            </a>
+          </div>
+          <p class="hero-note">Version 1.0.0 · Kostenlos · Kein Konto, kein Tracking</p>
+        </div>
+
+        <div class="hero-visual">
+          <div class="hero-glow" aria-hidden="true"></div>
+          <figure class="hero-card">
+            <img src="../assets/screenshots/hero-scene.jpg" width="698" height="1262" alt="StatsView in der macOS-Menüleiste mit CPU, GPU, RAM, Lüfter, Temperatur und Leistung sowie geöffnetem Dashboard mit Auslastung, Speicher, Temperaturen, CPU-Kernen und Akku-Werten." fetchpriority="high">
+          </figure>
+          <div class="float-chip chip-ram" aria-hidden="true">
+            <span class="chip-icon"><svg class="icon"><use href="#i-chip"/></svg></span>
+            <div><strong>≈ 32 MB</strong><small>physischer Speicherbedarf</small></div>
+          </div>
+          <div class="float-chip chip-net" aria-hidden="true">
+            <span class="chip-icon"><svg class="icon"><use href="#i-shield"/></svg></span>
+            <div><strong>0 Sockets</strong><small>kein Netzwerk, keine Telemetrie</small></div>
+          </div>
+          <div class="float-chip chip-battery" aria-hidden="true">
+            <span class="chip-icon"><svg class="icon"><use href="#i-battery"/></svg></span>
+            <div><strong>1-%-Schritte</strong><small>ohne Schlafzeit</small></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="container">
+        <ul class="trust-strip" aria-label="Wichtigste Eigenschaften">
+          <li><svg class="icon" aria-hidden="true"><use href="#i-feather"/></svg> Natives Swift &amp; AppKit</li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> Kein Electron oder WebView</li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> Kein Root, keine Hilfsdienste</li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg> Keine Telemetrie, keine Netzwerkaufrufe</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="lightweight" class="section">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Leichtgewicht by Design</p>
+          <h2>Gebaut wie ein Werkzeug.<br><span class="gradient-text">Nicht wie ein Browser.</span></h2>
+          <p class="section-lead">Viele Monitoring-Tools bringen eine komplette Browser-Engine, mehrere Hilfsprozesse und dauerhaftes Sensor-Polling mit. StatsView geht den entgegengesetzten Weg: eine kleine native Swift-/AppKit-App, die nur die Arbeit macht, die gerade nötig ist.</p>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-value">≈ 32 <span>MB</span></div>
+            <h3>Speicherbedarf</h3>
+            <p>Physischer Footprint nach dem Öffnen des Dashboards – in einer einzigen nativen App, ohne Chromium im Gepäck.</p>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">≈ 2 <span>% CPU</span></div>
+            <h3>Durchschnitt bei Standardintervall</h3>
+            <p>Über 30 Sekunden gemessen mit allen sechs Menüleisten-Werten, Standardintervall 3 s und geschlossenem Panel.</p>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">1 <span>Prozess</span></div>
+            <h3>Keine Hilfsdienste, kein Root</h3>
+            <p>Ein App-Bundle. Kein privilegierter Daemon, keine Kernel-Extension, kein Hintergrund-Launch-Agent.</p>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">0 <span>Sockets</span></div>
+            <h3>Keine Netzwerkaktivität</h3>
+            <p>Keine Telemetrie, kein Konto, keine Update-Pings, keine Werbung. StatsView liest alles lokal.</p>
+          </div>
+        </div>
+
+        <div class="comparison-wrap">
+          <div class="comparison-head">
+            <h3>StatsView vs. typische Monitoring-Tools</h3>
+            <p>Gleiche Aufgabe – ganz andere Architektur.</p>
+          </div>
+          <div class="table-scroll" role="region" aria-label="Vergleichstabelle" tabindex="0">
+            <table class="compare-table">
+              <thead>
+                <tr>
+                  <th scope="col">Eigenschaft</th>
+                  <th scope="col">StatsView</th>
+                  <th scope="col">Electron-basierte Monitore</th>
+                  <th scope="col">Klassische Monitoring-Suiten</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Architektur</td>
+                  <td>Natives Swift + AppKit</td>
+                  <td>Mitgeliefertes Chromium + Node.js</td>
+                  <td>Native UI, oft mit Hilfstools</td>
+                </tr>
+                <tr>
+                  <td>Prozesse</td>
+                  <td>1 App-Prozess</td>
+                  <td>Main-, Renderer-, GPU- und Hilfsprozesse</td>
+                  <td>App plus Hilfsdaemons oder Agents in vielen Suiten</td>
+                </tr>
+                <tr>
+                  <td>Speicherbedarf</td>
+                  <td>≈ 32 MB gemessen</td>
+                  <td>Oft ein Vielfaches, da Chromium mitgeliefert wird</td>
+                  <td>Unterschiedlich; zusätzliche Sensoren und Helfer erhöhen den Overhead</td>
+                </tr>
+                <tr>
+                  <td>Root &amp; privilegierte Helfer</td>
+                  <td><span class="yes">Nicht erforderlich</span></td>
+                  <td>Nicht erforderlich</td>
+                  <td>Bei vielen Suiten für manche Sensoren oder Lüftersteuerung nötig</td>
+                </tr>
+                <tr>
+                  <td>Netzwerkverbindungen</td>
+                  <td><span class="yes">Keine</span></td>
+                  <td>Auto-Updater und Telemetrie sind verbreitet</td>
+                  <td>Update- und Telemetriedienste sind verbreitet</td>
+                </tr>
+                <tr>
+                  <td>Sampling bei geschlossenem Dropdown</td>
+                  <td>Nur die gewählten Menüleisten-Werte plus ein günstiger Akku-Lookup</td>
+                  <td>Dauerhaftes Polling</td>
+                  <td>Dauerhaftes Polling vieler Sensoren und Prozesse</td>
+                </tr>
+                <tr>
+                  <td>Im Schlafmodus</td>
+                  <td><span class="yes">Sampling vollständig pausiert</span></td>
+                  <td>Je nach App unterschiedlich</td>
+                  <td>Je nach App unterschiedlich</td>
+                </tr>
+                <tr>
+                  <td>Akku-Fokus</td>
+                  <td>Zeit pro 1 % Verlust, aktive Zeit seit Abstecken, Tagesverbrauch, schlafbewusst</td>
+                  <td>Meist aktueller Prozentwert und Health</td>
+                  <td>Aktueller Prozentwert und Health; selten Zeitmessung pro 1 %</td>
+                </tr>
+                <tr>
+                  <td>Preis</td>
+                  <td><span class="yes">Kostenlos</span></td>
+                  <td>Unterschiedlich</td>
+                  <td>Oft kostenpflichtig oder Abo</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="table-note">StatsView-Werte gemessen auf einem Apple M1 Pro mit macOS 27.3.1 (Dezember 2026). Die übrigen Spalten beschreiben typische Architekturmerkmale der jeweiligen Kategorie – keine Benchmarks bestimmter Drittanbieter-Apps.</p>
+        </div>
+
+        <div class="why-grid">
+          <div class="why-card">
+            <div class="why-icon"><svg class="icon" aria-hidden="true"><use href="#i-feather"/></svg></div>
+            <h3>Natives Swift &amp; AppKit</h3>
+            <p>Kein Chromium, kein WebView, keine mitgelieferte JavaScript-Laufzeit. Nur ein kleines natives Binary für Apple Silicon und Intel.</p>
+          </div>
+          <div class="why-card">
+            <div class="why-icon"><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg></div>
+            <h3>Sampelt nur, was sichtbar ist</h3>
+            <p>Ist das Dropdown geschlossen, liest StatsView nur die Werte, die in deiner Menüleiste stehen. Volle Sensor-, Kern- und Akku-Details werden erst bei Bedarf gesammelt, wenn du das Panel öffnest.</p>
+          </div>
+          <div class="why-card">
+            <div class="why-icon"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg></div>
+            <h3>Schlafen heißt schlafen</h3>
+            <p>Wenn dein Mac in den Ruhezustand geht, stoppt das Sampling komplett. Beim Aufwachen setzt StatsView fort, ohne die Schlafzeit mitzuzählen.</p>
+          </div>
+          <div class="why-card">
+            <div class="why-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg></div>
+            <h3>Kein Root. Keine Helfer.</h3>
+            <p>StatsView liest SMC-, IOKit- und Leistungsdaten direkt aus der App. Kein privilegierter Helfer, keine Kernel-Extension, kein Launch-Daemon.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="battery" class="section section-tinted">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Akku-Management</p>
+          <h2>Akku-Einblicke, die <span class="gradient-text">über den Prozentwert hinausgehen.</span></h2>
+          <p class="section-lead">macOS zeigt dir, wie viel Ladung übrig ist. StatsView misst, wie lange jedes Prozent bei deiner tatsächlichen Nutzung wirklich hält – und führt diese Historie ehrlich durch Schlaf, Laden und Neustarts.</p>
+        </div>
+
+        <div class="battery-grid">
+          <div class="battery-visual">
+            <figure class="shot-frame">
+              <img src="../assets/screenshots/battery.jpg" width="650" height="240" alt="StatsView Akku-Bereich mit 36 % Ladung, 1 % Tagesverbrauch, 7 Minuten aktiver Zeit seit dem Abstecken, laufender Messung für Ø pro 1 % und letzter 1-%-Messung." loading="lazy">
+            </figure>
+            <div class="battery-callout">
+              <span class="callout-icon"><svg class="icon" aria-hidden="true"><use href="#i-timer"/></svg></span>
+              <div>
+                <strong>Ø pro 1 % – gemessen, nicht geraten</strong>
+                <span>Gleitender Durchschnitt der letzten 100 abgeschlossenen Prozent-Schritte im Akkubetrieb.</span>
+              </div>
+            </div>
+            <div class="battery-callout">
+              <span class="callout-icon"><svg class="icon" aria-hidden="true"><use href="#i-history"/></svg></span>
+              <div>
+                <strong>Deine Sitzung übersteht Neustarts</strong>
+                <span>Aktive Zeit seit dem Abstecken und der heutige Verbrauch werden gespeichert und nach einem Neustart fortgeführt.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="battery-cards">
+            <div class="battery-card">
+              <h3><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg> Ø pro 1 %</h3>
+              <p>Der gleitende Durchschnitt deiner letzten 100 gemessenen Prozent-Schritte – ein realistisches Bild davon, wie schnell dein Mac wirklich entlädt.</p>
+            </div>
+            <div class="battery-card">
+              <h3><svg class="icon" aria-hidden="true"><use href="#i-timer"/></svg> Letzte Messung</h3>
+              <p>Wie lange das jüngste 1 % gehalten hat. Gut, um Ausreißer nach einer schweren App, einem Video-Call oder hellem Display zu erkennen.</p>
+            </div>
+            <div class="battery-card">
+              <h3><svg class="icon" aria-hidden="true"><use href="#i-activity"/></svg> Restlaufzeit &amp; Verbrauchsrate</h3>
+              <p>Hochgerechnet aus deinem aktuellen Durchschnitt – nur auf Basis aktiver Nutzung, Schlafzeit wird nie als Akkuverbrauch gezählt.</p>
+            </div>
+            <div class="battery-card">
+              <h3><svg class="icon" aria-hidden="true"><use href="#i-plug"/></svg> Seit Abstecken (aktiv)</h3>
+              <p>Zählt nur die Zeit, in der der Mac wach und in Benutzung war. Bleibt über Neustarts und Herunterfahren erhalten – und wird ausgeblendet, wenn StatsView das Abstecken nicht beobachtet hat.</p>
+            </div>
+            <div class="battery-card">
+              <h3><svg class="icon" aria-hidden="true"><use href="#i-battery"/></svg> Heute verbraucht</h3>
+              <p>Summiert nur Prozentpunkte, die im Akkubetrieb verloren gehen. Laden wird nicht gegengerechnet, der Zähler startet um Mitternacht neu und bleibt über Neustarts erhalten.</p>
+            </div>
+            <div class="battery-card">
+              <h3><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg> Schlafbewusst &amp; ehrlich</h3>
+              <p>Schlaf pausiert die Uhr. Bleibt der Stand gleich, läuft die gehaltene Zeit weiter; fällt er im Schlaf, wird dieser Abschnitt übersprungen und erst ab dem nächsten 1-%-Schritt wieder gemessen.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="timeline">
+          <h3>So bleibt der 1-%-Timer ehrlich</h3>
+          <ol class="steps">
+            <li>
+              <strong>Abstecken &amp; einpendeln</strong>
+              <p>Der erste Drop nach dem Abstecken wird ignoriert, denn er kann eine beliebig lange Ladezeit enthalten.</p>
+            </li>
+            <li>
+              <strong>Messung starten</strong>
+              <p>Ab dem nächsten Prozentpunkt wird der Referenzwert gesetzt. Von hier an misst StatsView die Haltezeit jeder Stufe.</p>
+            </li>
+            <li>
+              <strong>Nächster 1-%-Drop</strong>
+              <p>Die vergangene aktive Zeit fließt in den gleitenden Durchschnitt ein und wird als letzte Messung gespeichert.</p>
+            </li>
+            <li>
+              <strong>Schlaf dazwischen</strong>
+              <p>Schlafzeit wird nicht mitgezählt. Ist der Akku im Schlaf gefallen, wird dieses Intervall übersprungen und die Messung beginnt am nächsten Schritt neu.</p>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="section">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Funktionen</p>
+          <h2>Alles, was du brauchst. <span class="gradient-text">Nichts, was du nicht brauchst.</span></h2>
+          <p class="section-lead">Ein fokussiertes Set an Werkzeugen für deine Menüleiste – gemacht für den täglichen Einsatz, ohne ein weiterer Hintergrunddienst zu werden, um den du dich kümmern musst.</p>
+        </div>
+
+        <div class="features-grid">
+          <div class="feature-card">
+            <div class="why-icon"><svg class="icon" aria-hidden="true"><use href="#i-chip"/></svg></div>
+            <h3>Menüleiste nach deinem Geschmack</h3>
+            <p>Wähle CPU, GPU, RAM, Lüftergeschwindigkeit, Temperatur und Leistung. Ordne Elemente und ganze Gruppen neu an; Gruppen bleiben zusammen und getrennt.</p>
+          </div>
+          <div class="feature-card">
+            <div class="why-icon"><svg class="icon" aria-hidden="true"><use href="#i-thermo"/></svg></div>
+            <h3>Farbliche Hervorhebung</h3>
+            <p>Optionale Farbakzente: CPU und GPU werden ab 70 % orange und ab 90 % rot. RAM folgt dem Speicherdruck.</p>
+          </div>
+          <div class="feature-card">
+            <div class="why-icon"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg></div>
+            <h3>Volle Details per Klick</h3>
+            <p>Das Dropdown zeigt immer das komplette Dashboard: CPU- und GPU-Auslastung, Arbeitsspeicher, Temperaturen, Last pro Kern, aktive GPU und Leistung.</p>
+          </div>
+          <div class="feature-card">
+            <div class="why-icon"><svg class="icon" aria-hidden="true"><use href="#i-battery"/></svg></div>
+            <h3>Akku-Verlauf</h3>
+            <p>Zeit pro 1 % Verlust, letzte Messung, Restlaufzeit, aktive Zeit seit dem Abstecken und Tagesverbrauch – über Schlafphasen und Neustarts hinweg.</p>
+          </div>
+          <div class="feature-card">
+            <div class="why-icon"><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg></div>
+            <h3>Eigenes Tempo</h3>
+            <p>Wähle ein Aktualisierungsintervall von 0,5 bis 10 Sekunden. Standard sind 3 Sekunden – oder stell es langsamer ein, wenn du noch weniger Aktivität möchtest.</p>
+          </div>
+          <div class="feature-card">
+            <div class="why-icon"><svg class="icon" aria-hidden="true"><use href="#i-power"/></svg></div>
+            <h3>Startet mit dir</h3>
+            <p>Optionaler Autostart beim Anmelden lässt StatsView leise mit deinem Mac starten – ohne Dock-Icon und ohne Einrichtungsassistenten.</p>
+          </div>
+          <div class="feature-card">
+            <div class="why-icon"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg></div>
+            <h3>Universal Binary</h3>
+            <p>Ein Download für Apple Silicon und Intel Macs, gebaut für macOS 14 oder neuer.</p>
+          </div>
+          <div class="feature-card">
+            <div class="why-icon"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg></div>
+            <h3>Hinterlässt keine Spuren</h3>
+            <p>Der eingebaute Deinstaller entfernt Einstellungen, Caches und den Login-Eintrag und verschiebt die App in den Papierkorb.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="screenshots" class="section section-tinted">
+      <div class="container">
+        <div class="section-head center">
+          <p class="eyebrow">Screenshots</p>
+          <h2>Wirf einen Blick hinein.</h2>
+          <p class="section-lead">Echte Aufnahmen von StatsView im Light Mode – Menüleiste, komplettes Dashboard und Akku-Bereich.</p>
+        </div>
+
+        <div class="gallery">
+          <figure class="gallery-card tall">
+            <div class="gallery-media">
+              <img src="../assets/screenshots/dashboard.jpg" width="679" height="1109" alt="StatsView Dashboard mit CPU- und GPU-Auslastung, Speicherdruck, Temperaturen, allen CPU-Kernen, Prozessor-Details und Akku-Werten." loading="lazy">
+            </div>
+            <figcaption class="gallery-caption">
+              <h3>Komplettes Dashboard</h3>
+              <p>CPU- und GPU-Auslastung, Speicherdruck, SMC-Temperaturen, Last pro Kern, aktive GPU und Akku – alles in einem kompakten Panel.</p>
+            </figcaption>
+          </figure>
+
+          <figure class="gallery-card">
+            <div class="gallery-media menubar">
+              <img src="../assets/screenshots/menu-bar.jpg" width="532" height="66" alt="StatsView Menüleisten-Werte: CPU 10 %, GPU 17 %, RAM 76 %, Lüfter 0 %, Temperatur 54 °C und Leistung 7 W." loading="lazy">
+            </div>
+            <figcaption class="gallery-caption">
+              <h3>Menüleiste auf einen Blick</h3>
+              <p>CPU, GPU, RAM, Lüfter, Temperatur und Leistung – wähle, was du sehen willst und in welcher Reihenfolge. Mit optionalen Farben ab 70 % und 90 %.</p>
+            </figcaption>
+          </figure>
+
+          <figure class="gallery-card">
+            <div class="gallery-media battery">
+              <img src="../assets/screenshots/battery.jpg" width="650" height="240" alt="StatsView Akku-Bereich mit aktuellem Ladestand, Tagesverbrauch, aktiver Zeit seit dem Abstecken und Statistiken pro 1 %." loading="lazy">
+            </div>
+            <figcaption class="gallery-caption">
+              <h3>Akku-Tracking</h3>
+              <p>Was im Akkubetrieb zählt: Zeit pro 1 %, aktive Zeit seit dem Abstecken und der heutige Verbrauch – gemessen ohne Schlafzeit.</p>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="download" class="section">
+      <div class="container">
+        <div class="download-panel">
+          <img class="download-logo" src="../icon.png" width="82" height="82" alt="StatsView App-Icon">
+          <h2>Bereit für eine leichtere Menüleiste?</h2>
+          <p>Lade StatsView kostenlos für macOS 14 oder neuer herunter. Eine Universal-App für Apple Silicon und Intel – kein Konto, kein Abo, kein Tracking.</p>
+          <a class="btn btn-download light" href="https://github.com/Chrisfux/statsview/releases/latest">
+            <span class="btn-icon"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></span>
+            <span class="btn-text"><strong>Download für macOS</strong><small>DMG · Universal Binary · ca. 2,3 MB</small></span>
+            <span class="btn-arrow" aria-hidden="true">→</span>
+          </a>
+          <p class="download-meta">Version 1.0.0 · Kostenlos · macOS 14+ · Apple Silicon &amp; Intel</p>
+        </div>
+
+        <div class="install-grid">
+          <div class="install-card">
+            <span class="num">1</span>
+            <h3>Herunterladen &amp; öffnen</h3>
+            <p>Hol dir das aktuelle DMG über GitHub Releases und öffne es. Der Download ist etwa 2,3 MB groß.</p>
+          </div>
+          <div class="install-card">
+            <span class="num">2</span>
+            <h3>In Programme verschieben</h3>
+            <p>Ziehe StatsView.app in deinen Ordner „Programme“. Es gibt keinen Installer und kein Hilfstool, das du bestätigen musst.</p>
+          </div>
+          <div class="install-card">
+            <span class="num">3</span>
+            <h3>Starten &amp; loslegen</h3>
+            <p>StatsView erscheint in deiner Menüleiste. Klick darauf für das komplette Dashboard und nutze das Zahnrad zum Anpassen.</p>
+          </div>
+        </div>
+
+        <aside class="notice">
+          <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+          <p><strong>Hinweis zum ersten Start:</strong> StatsView ist noch nicht notarisiert. macOS blockiert die App eventuell einmal – klicke mit rechts auf die App, wähle <strong>Öffnen</strong> und dann noch einmal <strong>Öffnen</strong>, oder erlaube sie unter <strong>Systemeinstellungen → Datenschutz &amp; Sicherheit → „Dennoch öffnen“</strong>. Danach startet sie normal.</p>
+        </aside>
+
+        <p class="requirements">Benötigt macOS 14 oder neuer · Apple Silicon oder Intel · <a href="https://github.com/Chrisfux/statsview/releases/download/v1.0.0/StatsView-1.0.0.dmg">DMG direkt herunterladen</a> · <a href="https://github.com/Chrisfux/statsview/releases/download/v1.0.0/StatsView.zip">ZIP</a></p>
+      </div>
+    </section>
+
+    <section id="faq" class="section section-tinted">
+      <div class="container narrow">
+        <div class="section-head center">
+          <p class="eyebrow">FAQ</p>
+          <h2>Fragen? Hier die Antworten.</h2>
+        </div>
+
+        <div class="faq-list">
+          <details open>
+            <summary>Ist StatsView wirklich kostenlos?</summary>
+            <p>Ja. StatsView ist kostenlos herunterladbar und nutzbar. Der komplette Quellcode ist auf <a href="https://github.com/Chrisfux/statsview">GitHub</a> öffentlich, und es gibt keine Konten, Werbung oder Bezahltarife.</p>
+          </details>
+          <details>
+            <summary>Verbindet sich StatsView mit dem Internet oder sammelt es Daten?</summary>
+            <p>Nein. StatsView öffnet keine Netzwerkverbindungen, enthält keine Telemetrie und macht keine Update-Pings. Alles wird lokal auf deinem Mac gelesen.</p>
+          </details>
+          <details>
+            <summary>Warum ist StatsView leichter als viele andere Monitoring-Tools?</summary>
+            <p>StatsView ist eine native Swift-/AppKit-App ohne Electron, Chromium oder WebView. Sie läuft als einzelner Prozess ohne privilegierte Hilfsdienste oder Kernel-Extensions, sampelt bei geschlossenem Dropdown nur die gewählten Menüleisten-Werte und pausiert im Schlafmodus vollständig. Nach dem ersten Öffnen des Dashboards lag der physische Speicherbedarf auf einem Apple M1 Pro bei etwa 32 MB.</p>
+          </details>
+          <details>
+            <summary>Wie funktioniert die Akku-Zeit pro 1 %?</summary>
+            <p>Im Akkubetrieb misst StatsView, wie lange jeder 1-%-Drop dauert. Der erste Drop nach dem Abstecken wird ignoriert, weil er eine lange Ladezeit enthalten kann. Der Durchschnitt ist ein gleitender Mittelwert der letzten 100 gemessenen Prozent-Schritte. Schlafzeit wird nicht mitgezählt; hat sich der Akkustand im Schlaf geändert, wird dieses Intervall übersprungen und die Messung beginnt am nächsten 1-%-Schritt neu.</p>
+          </details>
+          <details>
+            <summary>Läuft StatsView auf Apple Silicon und Intel Macs?</summary>
+            <p>Ja. StatsView ist ein Universal Binary für Apple Silicon und Intel und benötigt macOS 14 oder neuer.</p>
+          </details>
+          <details>
+            <summary>Warum zeigt macOS beim ersten Start eine Warnung?</summary>
+            <p>StatsView ist noch nicht notarisiert. Klicke beim ersten Start mit rechts auf <strong>StatsView.app</strong>, wähle <strong>Öffnen</strong> und dann noch einmal <strong>Öffnen</strong>. Alternativ kannst du die App unter <strong>Systemeinstellungen → Datenschutz &amp; Sicherheit → „Dennoch öffnen“</strong> erlauben. Danach startet sie normal.</p>
+          </details>
+          <details>
+            <summary>Kann ich wählen, was in der Menüleiste erscheint?</summary>
+            <p>Ja. Du kannst CPU, GPU, RAM, Lüftergeschwindigkeit, Temperatur und Leistung auswählen, Elemente innerhalb ihrer Gruppen und ganze Gruppen neu anordnen. Gruppen bleiben zusammen und werden durch einen Trenner getrennt.</p>
+          </details>
+          <details>
+            <summary>Wie deinstalliere ich StatsView?</summary>
+            <p>Öffne das Dropdown, klicke auf das Zahnrad und wähle <strong>App deinstallieren…</strong>. StatsView entfernt seine Einstellungen, Caches und den Login-Eintrag und verschiebt die App in den Papierkorb.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <a class="footer-brand" href="./" aria-label="StatsView Startseite">
+          <img src="../icon.png" width="38" height="38" alt="">
+          <span>
+            <strong>StatsView</strong>
+            <span>Leichtgewichtiges Mac-Monitoring mit Fokus auf Akku-Einblicke.</span>
+          </span>
+        </a>
+        <nav class="footer-links" aria-label="Footer-Links">
+          <a href="https://github.com/Chrisfux/statsview">GitHub</a>
+          <a href="https://github.com/Chrisfux/statsview/releases">Releases</a>
+          <a href="https://github.com/Chrisfux/statsview/issues">Issues</a>
+          <a href="../" hreflang="en" lang="en">English</a>
+        </nav>
+      </div>
+      <div class="footer-note">
+        <span>© 2026 Christian Fuchs · StatsView</span>
+        <span>Statische Seite: keine Cookies, kein Tracking, keine externen Ressourcen.</span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
