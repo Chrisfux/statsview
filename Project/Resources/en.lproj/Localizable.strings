@@ -1,0 +1,95 @@
+/* StatsView – English */
+
+"common.ok" = "OK";
+"common.cancel" = "Cancel";
+
+"uninstall.confirm.title" = "Uninstall StatsView?";
+"uninstall.confirm.message" = "All settings and the login item will be deleted. The app will be moved to the Trash.";
+"uninstall.confirm.button" = "Uninstall";
+"uninstall.failed.title" = "Uninstall failed";
+
+"settings.back" = "Back";
+"settings.title" = "Settings";
+"settings.topBar" = "Menu bar";
+"settings.topBar.help" = "Groups can be moved by drag & drop; elements within a group can be moved with the arrows. Groups stay together and are separated by a divider. At least one element must remain visible.";
+"settings.appearance" = "Appearance";
+"settings.highlight" = "Color-code utilization";
+"settings.highlight.help" = "CPU and GPU turn orange from 70% and red from 90%. RAM follows memory pressure.";
+"settings.general" = "General";
+"settings.interval" = "Refresh interval";
+"settings.interval.a11y" = "Refresh interval";
+"settings.launchAtLogin" = "Open at login";
+"settings.quit" = "Quit";
+"settings.uninstall" = "Uninstall app…";
+"settings.uninstall.help" = "Removes settings, the login item and the app (Trash).";
+"settings.group.dragHelp" = "Drag to reorder the group";
+"settings.group.a11y" = "Group %@";
+"settings.move.up" = "Move up";
+"settings.move.down" = "Move down";
+"interval.seconds" = "%@ s";
+
+"dashboard.temperatures" = "Temperatures";
+"dashboard.memory" = "Memory";
+"dashboard.memory.a11y" = "Memory pressure: %@";
+"dashboard.memory.usage" = "%@ of %@";
+"dashboard.cpuCores" = "CPU cores";
+"dashboard.cores.count" = "%d cores";
+"dashboard.processor" = "Processor";
+"dashboard.cpuClock" = "CPU clock";
+"dashboard.cpuClock.base" = "%@ (base)";
+"dashboard.loadAverage" = "Load average";
+"dashboard.gpuMemory" = "GPU memory";
+"metric.cpu.base" = "%@ base";
+"dashboard.battery" = "Battery";
+"dashboard.battery.today" = "Used today";
+"dashboard.battery.sinceUnplug" = "Since unplugging (active)";
+"dashboard.battery.avgPerPercent" = "Avg. per 1%";
+"dashboard.battery.last" = "Last (1%)";
+"dashboard.battery.remaining" = "Remaining";
+"dashboard.battery.remaining.approx" = "approx. %@";
+"dashboard.battery.rate" = "Drain rate";
+"dashboard.battery.rate.value" = "avg %@ %%/hr";
+"dashboard.battery.rate.valueParens" = " (avg %@ %%/hr)";
+"dashboard.battery.measuring" = "measuring…";
+"dashboard.battery.help.charging" = "Connected to power. Measurement starts from the second percentage point after unplugging.";
+"dashboard.battery.help.waiting" = "Measurement starts from the second percentage point after unplugging.";
+"dashboard.battery.help.drain" = "Average time per lost percentage point on battery (%d measurements). The first percentage point after unplugging is not counted. Remaining time and drain rate are projections from this average; sleep time does not count. If the battery level stays the same during sleep, the already measured holding time continues. If it drops during sleep, that section is skipped and measurement restarts from the next percentage point.";
+"dashboard.battery.help.last" = "Time the last lost percentage point was held. The value appears once a full percentage point has been measured after unplugging.";
+"dashboard.battery.help.today" = "Sum of percentage points lost on battery today. Charging is not offset; the count restarts at midnight. The value persists across a restart.";
+"dashboard.battery.help.session.none" = "Time since unplugging the power adapter.";
+"dashboard.battery.help.session" = "Only time the system was active since unplugging; sleep and powered-off time do not count. ";
+"dashboard.battery.help.session.start" = "Session start: ";
+"dashboard.battery.help.session.consumed" = "%d percentage points consumed%@. ";
+"dashboard.battery.help.session.persisted" = "The value persists across a restart.";
+
+"element.fan" = "Fan speed";
+"element.temperature" = "Temperature";
+"element.power" = "Power";
+"pressure.normal" = "Normal";
+"pressure.warning" = "Warning";
+"pressure.critical" = "Critical";
+"group.usage" = "Usage";
+"group.thermal" = "Thermal";
+"group.power" = "Power";
+"temperature.ambient" = "Ambient";
+"temperature.battery" = "Battery";
+"temperature.heatsink" = "Heatsink";
+
+"duration.lessThanMinute" = "< 1 min";
+"duration.hours" = "%d hr";
+"duration.hoursMinutes" = "%d hr %d min";
+"duration.minutes" = "%d min";
+"duration.minutesSeconds" = "%d min %d s";
+"duration.seconds" = "%d s";
+
+"accessibility.fanSpeed" = "Fan speed";
+"accessibility.temperature" = "Temperature";
+"accessibility.power" = "Power";
+"accessibility.adapterPower" = "Adapter input power";
+"accessibility.menuBar" = "StatsView, %@";
+
+"error.launchAtLogin.remove" = "The login item could not be removed. Please remove it under System Settings > General > Login Items.";
+"error.appPath" = "The app path could not be determined.";
+"error.launchAtLogin.enable" = "Could not enable launch at login: %@";
+"error.launchAtLogin.removeFailed" = "The login item could not be removed: %@";
+"error.uninstall.trash" = "The app could not be moved to the Trash: %@";

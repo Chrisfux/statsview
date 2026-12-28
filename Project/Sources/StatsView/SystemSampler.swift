@@ -204,11 +204,11 @@ final class SystemSampler {
 
         add("system", "System", temperatures.system)
         if differs(temperatures.ambient, from: temperatures.system) {
-            add("ambient", "Umgebung", temperatures.ambient)
+            add("ambient", L10n.string("temperature.ambient"), temperatures.ambient)
         }
-        add("battery", "Akku", temperatures.battery)
+        add("battery", L10n.string("temperature.battery"), temperatures.battery)
         if differs(temperatures.heatsink, from: temperatures.system) {
-            add("heatsink", "Kühlkörper", temperatures.heatsink)
+            add("heatsink", L10n.string("temperature.heatsink"), temperatures.heatsink)
         }
 
         return readings

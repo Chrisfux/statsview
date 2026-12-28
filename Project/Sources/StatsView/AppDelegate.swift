@@ -120,7 +120,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .joined(separator: ", ")
         if description != lastMenuBarAccessibility {
             lastMenuBarAccessibility = description
-            button.setAccessibilityLabel("StatsView, \(description)")
+            button.setAccessibilityLabel(L10n.format("accessibility.menuBar", description))
         }
     }
 

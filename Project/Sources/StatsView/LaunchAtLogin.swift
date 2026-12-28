@@ -47,8 +47,7 @@ enum LaunchAtLogin {
         if #available(macOS 13, *) {
             let status = SMAppService.mainApp.status
             if status == .enabled || status == .requiresApproval {
-                return "Der Autostart-Eintrag konnte nicht entfernt werden. " +
-                    "Bitte unter Systemeinstellungen > Allgemein > Anmeldeobjekte entfernen."
+                return L10n.string("error.launchAtLogin.remove")
             }
         }
 
@@ -57,7 +56,7 @@ enum LaunchAtLogin {
 
     private static func installLaunchAgent() -> String? {
         guard let executable = Bundle.main.executableURL?.path else {
-            return "Der App-Pfad konnte nicht ermittelt werden."
+            return L10n.string("error.appPath")
         }
 
         let plist: [String: Any] = [
@@ -81,7 +80,7 @@ enum LaunchAtLogin {
             try data.write(to: launchAgentURL, options: .atomic)
             return nil
         } catch {
-            return "Autostart konnte nicht aktiviert werden: \(error.localizedDescription)"
+            return L10n.format("error.launchAtLogin.enable", error.localizedDescription)
         }
     }
 
@@ -95,7 +94,7 @@ enum LaunchAtLogin {
             try fileManager.removeItem(at: launchAgentURL)
             return nil
         } catch {
-            return "Der Autostart-Eintrag konnte nicht entfernt werden: \(error.localizedDescription)"
+            return L10n.format("error.launchAtLogin.removeFailed", error.localizedDescription)
         }
     }
 }

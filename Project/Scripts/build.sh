@@ -58,6 +58,11 @@ cp "$BUILD/StatsView-universal" "$APP/Contents/MacOS/StatsView"
 cp "$SOURCE_DIR/Info.plist" "$APP/Contents/Info.plist"
 cp "$ICON_FILE" "$APP/Contents/Resources/AppIcon.icns"
 
+for localization in "$SOURCE_DIR"/Resources/*.lproj; do
+    [ -d "$localization" ] || continue
+    cp -R "$localization" "$APP/Contents/Resources/"
+done
+
 SIGN_IDENTITY="${SIGN_IDENTITY:--}"
 if [ "$SIGN_IDENTITY" = "-" ]; then
     echo "==> Signiere ad-hoc"

@@ -15,9 +15,9 @@ enum TopBarElement: String, CaseIterable, Identifiable, Hashable {
         case .cpu: return "CPU"
         case .gpu: return "GPU"
         case .ram: return "RAM"
-        case .fan: return "Lüftergeschwindigkeit"
-        case .temperature: return "Temperatur"
-        case .power: return "Strom"
+        case .fan: return L10n.string("element.fan")
+        case .temperature: return L10n.string("element.temperature")
+        case .power: return L10n.string("element.power")
         }
     }
 
@@ -48,9 +48,9 @@ enum MemoryPressure: Equatable {
 
     var title: String {
         switch self {
-        case .normal: return "Normal"
-        case .warning: return "Warnung"
-        case .critical: return "Kritisch"
+        case .normal: return L10n.string("pressure.normal")
+        case .warning: return L10n.string("pressure.warning")
+        case .critical: return L10n.string("pressure.critical")
         case .unknown: return "–"
         }
     }
@@ -66,9 +66,9 @@ enum MenuBarMetricGroup: String, CaseIterable, Identifiable, Hashable {
 
     var title: String {
         switch self {
-        case .usage: return "Nutzung"
-        case .thermal: return "Thermik"
-        case .power: return "Strom"
+        case .usage: return L10n.string("group.usage")
+        case .thermal: return L10n.string("group.thermal")
+        case .power: return L10n.string("group.power")
         }
     }
 }
@@ -175,8 +175,14 @@ enum Format {
     }
 
     static func decimal(_ value: Double, places: Int = 2) -> String {
-        let text = String(format: "%.\(places)f", locale: Locale(identifier: "en_US_POSIX"), value)
-        return text.replacingOccurrences(of: ".", with: ",")
+        let formatter = NumberFormatter()
+        formatter.locale = .current
+        formatter.numberStyle = .decimal
+        formatter.usesGroupingSeparator = false
+        formatter.minimumFractionDigits = places
+        formatter.maximumFractionDigits = places
+        return formatter.string(from: NSNumber(value: value))
+            ?? String(format: "%.\(places)f", locale: Locale.current, value)
     }
 
     static func bytes(_ value: UInt64) -> String {
@@ -208,14 +214,16 @@ enum Format {
         guard seconds.isFinite, seconds >= 0 else { return "–" }
         let totalMinutes = Int(seconds / 60)
         if totalMinutes < 1 {
-            return "< 1 Min."
+            return L10n.string("duration.lessThanMinute")
         }
         if totalMinutes >= 60 {
             let hours = totalMinutes / 60
             let minutes = totalMinutes % 60
-            return minutes > 0 ? "\(hours) Std. \(minutes) Min." : "\(hours) Std."
+            return minutes > 0
+                ? L10n.format("duration.hoursMinutes", hours, minutes)
+                : L10n.format("duration.hours", hours)
         }
-        return "\(totalMinutes) Min."
+        return L10n.format("duration.minutes", totalMinutes)
     }
 
     static func duration(_ seconds: TimeInterval) -> String {
@@ -224,16 +232,18 @@ enum Format {
         if total >= 3600 {
             let hours = total / 3600
             let minutes = (total % 3600) / 60
-            return minutes > 0 ? "\(hours) Std. \(minutes) Min." : "\(hours) Std."
+            return minutes > 0
+                ? L10n.format("duration.hoursMinutes", hours, minutes)
+                : L10n.format("duration.hours", hours)
         }
         if total >= 60 {
             let minutes = total / 60
             let remainingSeconds = total % 60
             return remainingSeconds > 0
-                ? "\(minutes) Min. \(remainingSeconds) s"
-                : "\(minutes) Min."
+                ? L10n.format("duration.minutesSeconds", minutes, remainingSeconds)
+                : L10n.format("duration.minutes", minutes)
         }
-        return "\(total) s"
+        return L10n.format("duration.seconds", total)
     }
 
     static func loadAverage(_ snapshot: SystemSnapshot) -> String {

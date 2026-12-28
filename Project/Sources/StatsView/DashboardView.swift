@@ -40,21 +40,18 @@ struct DashboardView: View {
             switch alert {
             case .confirmUninstall:
                 return Alert(
-                    title: Text("StatsView deinstallieren?"),
-                    message: Text(
-                        "Alle Einstellungen und der Autostart-Eintrag werden gelöscht. " +
-                        "Die App wird in den Papierkorb gelegt."
-                    ),
-                    primaryButton: .destructive(Text("Deinstallieren")) {
+                    title: Text(L10n.string("uninstall.confirm.title")),
+                    message: Text(L10n.string("uninstall.confirm.message")),
+                    primaryButton: .destructive(Text(L10n.string("uninstall.confirm.button"))) {
                         performUninstall()
                     },
-                    secondaryButton: .cancel(Text("Abbrechen"))
+                    secondaryButton: .cancel(Text(L10n.string("common.cancel")))
                 )
             case .error(let message):
                 return Alert(
-                    title: Text("Deinstallation fehlgeschlagen"),
+                    title: Text(L10n.string("uninstall.failed.title")),
                     message: Text(message),
-                    dismissButton: .default(Text("OK"))
+                    dismissButton: .default(Text(L10n.string("common.ok")))
                 )
             }
         }
@@ -70,9 +67,9 @@ struct DashboardView: View {
                         .font(.system(size: 12, weight: .semibold))
                 }
                 .buttonStyle(.plain)
-                .help("Zurück")
+                .help(L10n.string("settings.back"))
 
-                Text("Einstellungen")
+                Text(L10n.string("settings.title"))
                     .font(.system(size: 16, weight: .semibold))
 
                 Spacer()
@@ -97,7 +94,7 @@ struct DashboardView: View {
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
-                .help("Einstellungen")
+                .help(L10n.string("settings.title"))
             }
         }
     }
@@ -111,7 +108,7 @@ struct DashboardView: View {
                     title: "CPU",
                     value: snapshot.isReady ? snapshot.cpuTotal : nil,
                     color: .blue,
-                    detail: snapshot.cpuBaseClock.map { "\($0) Basis" } ?? coreSummary
+                    detail: snapshot.cpuBaseClock.map { L10n.format("metric.cpu.base", $0) } ?? coreSummary
                 )
                 MetricCard(
                     title: "GPU",
@@ -141,7 +138,7 @@ struct DashboardView: View {
 
     private var temperatureGrid: some View {
         VStack(alignment: .leading, spacing: 6) {
-            sectionTitle("Temperaturen")
+            sectionTitle(L10n.string("dashboard.temperatures"))
             LazyVGrid(
                 columns: [
                     GridItem(.flexible(), spacing: 10),
@@ -166,13 +163,13 @@ struct DashboardView: View {
     }
 
     private var coreSummary: String {
-        snapshot.cores.isEmpty ? "–" : "\(snapshot.cores.count) Kerne"
+        snapshot.cores.isEmpty ? "–" : L10n.format("dashboard.cores.count", snapshot.cores.count)
     }
 
     private var memoryCard: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Arbeitsspeicher")
+                Text(L10n.string("dashboard.memory"))
                     .font(.caption.weight(.medium))
                 Spacer()
                 Text(memoryText)
@@ -181,7 +178,7 @@ struct DashboardView: View {
                     .foregroundStyle(.secondary)
             }
             Bar(fraction: snapshot.memoryFraction, color: memoryBarColor)
-                .accessibilityLabel("Speicherdruck: \(snapshot.memoryPressure.title)")
+                .accessibilityLabel(L10n.format("dashboard.memory.a11y", snapshot.memoryPressure.title))
         }
         .padding(10)
         .background(cardBackground)
@@ -189,7 +186,7 @@ struct DashboardView: View {
 
     private var memoryText: String {
         guard snapshot.memoryTotal > 0 else { return "–" }
-        return "\(Format.bytes(snapshot.memoryUsed)) von \(Format.bytes(snapshot.memoryTotal))"
+        return L10n.format("dashboard.memory.usage", Format.bytes(snapshot.memoryUsed), Format.bytes(snapshot.memoryTotal))
     }
 
     private var memoryBarColor: Color {
@@ -220,7 +217,7 @@ struct DashboardView: View {
 
         return VStack(alignment: .leading, spacing: 6) {
             HStack {
-                sectionTitle("CPU-Kerne")
+                sectionTitle(L10n.string("dashboard.cpuCores"))
                 Spacer()
                 Text("\(snapshot.cores.count)")
                     .font(.caption2)
@@ -249,18 +246,18 @@ struct DashboardView: View {
     private var detailsSection: some View {
         VStack(spacing: 4) {
             if !snapshot.cpuName.isEmpty {
-                detailRow("Prozessor", snapshot.cpuName)
+                detailRow(L10n.string("dashboard.processor"), snapshot.cpuName)
             }
             if let clock = snapshot.cpuBaseClock {
-                detailRow("CPU-Takt", "\(clock) (Basis)")
+                detailRow(L10n.string("dashboard.cpuClock"), L10n.format("dashboard.cpuClock.base", clock))
             }
             if snapshot.isReady {
-                detailRow("Load Average", Format.loadAverage(snapshot))
+                detailRow(L10n.string("dashboard.loadAverage"), Format.loadAverage(snapshot))
             }
 
             if let gpu = snapshot.gpu {
                 if let used = gpu.memoryUsed {
-                    detailRow("GPU-Speicher", gpuMemoryText(used: used, total: gpu.memoryTotal))
+                    detailRow(L10n.string("dashboard.gpuMemory"), gpuMemoryText(used: used, total: gpu.memoryTotal))
                 }
             }
         }
@@ -269,7 +266,7 @@ struct DashboardView: View {
     private func batterySection(percent: Int) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Akku")
+                Text(L10n.string("dashboard.battery"))
                     .font(.caption.weight(.medium))
                 Spacer()
                 Text("\(percent) %")
@@ -278,7 +275,7 @@ struct DashboardView: View {
                     .foregroundStyle(.secondary)
             }
 
-            detailRow("Heute verbraucht", "\(snapshot.batteryDailyConsumedPercent) %")
+            detailRow(L10n.string("dashboard.battery.today"), "\(snapshot.batteryDailyConsumedPercent) %")
                 .help(batteryDailyConsumedHelp)
 
             if !snapshot.isExternalPowerConnected,
@@ -286,26 +283,26 @@ struct DashboardView: View {
                let consumed = snapshot.batterySessionConsumedPercent {
                 let consumedText = consumed > 0 ? "−\(consumed) %" : "0 %"
                 detailRow(
-                    "Seit Abstecken (aktiv)",
+                    L10n.string("dashboard.battery.sinceUnplug"),
                     "\(Format.durationMinutes(duration)) · \(consumedText)"
                 )
                 .help(batterySessionHelp)
             }
 
-            detailRow("Ø pro 1 %", batteryDrainText)
+            detailRow(L10n.string("dashboard.battery.avgPerPercent"), batteryDrainText)
 
             detailRow(
-                "Zuletzt (1 %)",
+                L10n.string("dashboard.battery.last"),
                 snapshot.batteryPercentLast.map(Format.duration) ?? "–"
             )
             .help(batteryLastHelp)
 
             if !snapshot.isExternalPowerConnected {
                 if let remaining = batteryRemainingTime {
-                    detailRow("Restlaufzeit", "ca. \(Format.duration(remaining))")
+                    detailRow(L10n.string("dashboard.battery.remaining"), L10n.format("dashboard.battery.remaining.approx", Format.duration(remaining)))
                 }
                 if let rate = batteryDrainRate {
-                    detailRow("Verbrauch", "Ø \(Format.decimal(rate, places: 1)) %/Std.")
+                    detailRow(L10n.string("dashboard.battery.rate"), L10n.format("dashboard.battery.rate.value", Format.decimal(rate, places: 1)))
                 }
             }
         }
@@ -316,7 +313,7 @@ struct DashboardView: View {
 
     private var batteryDrainText: String {
         guard let average = snapshot.batteryPercentAverage else {
-            return snapshot.isExternalPowerConnected ? "–" : "wird gemessen…"
+            return snapshot.isExternalPowerConnected ? "–" : L10n.string("dashboard.battery.measuring")
         }
         return Format.duration(average)
     }
@@ -340,62 +337,50 @@ struct DashboardView: View {
     private var batteryDrainHelp: String {
         if snapshot.batteryPercentSamples == 0 {
             return snapshot.isExternalPowerConnected
-                ? "Am Netzteil. Die Messung startet ab dem zweiten Prozentpunkt nach dem Abziehen."
-                : "Die Messung startet ab dem zweiten Prozentpunkt nach dem Abziehen."
+                ? L10n.string("dashboard.battery.help.charging")
+                : L10n.string("dashboard.battery.help.waiting")
         }
-        return "Durchschnittliche Zeit pro verlorenem Prozentpunkt auf Akku "
-            + "(\(snapshot.batteryPercentSamples) Messungen). Der erste "
-            + "Prozentpunkt nach dem Abziehen wird nicht mitgezählt. "
-            + "Restlaufzeit und Verbrauch sind Hochrechnungen aus diesem "
-            + "Durchschnitt; Schlafzeit zählt nicht mit. Bleibt der Akkustand "
-            + "im Schlaf gleich, läuft die bereits gemessene Zeit weiter. Fällt "
-            + "er im Schlaf, wird dieser Abschnitt übersprungen und ab dem "
-            + "nächsten Prozentpunkt neu gemessen."
+        return L10n.format("dashboard.battery.help.drain", snapshot.batteryPercentSamples)
     }
 
     private var batteryLastHelp: String {
-        "Zeit, die der zuletzt verlorene Prozentpunkt gehalten wurde. "
-            + "Der Wert erscheint, sobald nach dem Abstecken ein vollständiger "
-            + "Prozentpunkt gemessen wurde."
+        L10n.string("dashboard.battery.help.last")
     }
 
     private var batteryDailyConsumedHelp: String {
-        "Summe der Prozentpunkte, die heute im Akkubetrieb verloren gegangen sind. "
-            + "Ladevorgänge werden nicht gegengerechnet; um Mitternacht beginnt die "
-            + "Zählung neu. Der Stand bleibt über einen Neustart hinweg erhalten."
+        L10n.string("dashboard.battery.help.today")
     }
 
     private var batterySessionHelp: String {
         guard let duration = snapshot.batterySessionDuration,
               let consumed = snapshot.batterySessionConsumedPercent else {
-            return "Zeit seit dem Abstecken des Netzteils."
+            return L10n.string("dashboard.battery.help.session.none")
         }
 
         let hours = duration / 3600
         let rateText: String
         if hours >= 0.01 {
             let rate = Double(consumed) / hours
-            rateText = " (Ø \(Format.decimal(rate, places: 1)) %/Std.)"
+            rateText = L10n.format("dashboard.battery.rate.valueParens", Format.decimal(rate, places: 1))
         } else {
             rateText = ""
         }
 
-        var text = "Nur Zeit, in der das System aktiv war, seit dem Abstecken; "
-            + "Schlafphasen und Aus-Zeit zählen nicht. "
+        var text = L10n.string("dashboard.battery.help.session")
 
         if let start = snapshot.batterySessionStartDate {
-            text += "Sitzungsbeginn: "
+            text += L10n.string("dashboard.battery.help.session.start")
                 + "\(start.formatted(date: .abbreviated, time: .shortened)). "
         }
 
-        text += "\(consumed) Prozentpunkte verbraucht\(rateText). "
-            + "Der Wert wird über einen Neustart hinweg fortgeführt."
+        text += L10n.format("dashboard.battery.help.session.consumed", consumed, rateText)
+            + L10n.string("dashboard.battery.help.session.persisted")
         return text
     }
 
     private func gpuMemoryText(used: UInt64, total: UInt64?) -> String {
         if let total {
-            return "\(Format.bytes(used)) von \(Format.bytes(total))"
+            return L10n.format("dashboard.memory.usage", Format.bytes(used), Format.bytes(total))
         }
         return Format.bytes(used)
     }
@@ -457,13 +442,13 @@ struct DashboardView: View {
                     element,
                     offset: -1,
                     systemName: "chevron.up",
-                    help: "Nach oben"
+                    help: L10n.string("settings.move.up")
                 )
                 moveElementButton(
                     element,
                     offset: 1,
                     systemName: "chevron.down",
-                    help: "Nach unten"
+                    help: L10n.string("settings.move.down")
                 )
             }
         }
@@ -544,35 +529,35 @@ struct DashboardView: View {
 
     private var settingsContent: some View {
         VStack(alignment: .leading, spacing: 12) {
-            settingsSection("Top-Leiste") {
+            settingsSection(L10n.string("settings.topBar")) {
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(monitor.settingsGroups) { section in
                         groupSection(section)
                     }
 
-                    Text("Gruppen lassen sich per Drag & Drop verschieben, Elemente innerhalb einer Gruppe über die Pfeile. Gruppen bleiben zusammen und werden durch einen Trenner getrennt. Mindestens ein Element muss sichtbar bleiben.")
+                    Text(L10n.string("settings.topBar.help"))
                         .font(.system(size: 9.5))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
 
-            settingsSection("Darstellung") {
+            settingsSection(L10n.string("settings.appearance")) {
                 settingsRow(
-                    "Auslastung farbig hervorheben",
-                    helper: "CPU und GPU werden ab 70 % orange und ab 90 % rot. RAM richtet sich nach dem Speicherdruck."
+                    L10n.string("settings.highlight"),
+                    helper: L10n.string("settings.highlight.help")
                 ) {
                     Toggle("", isOn: $monitor.highlightMenuBarValues)
                         .labelsHidden()
                         .toggleStyle(.switch)
                         .controlSize(.mini)
-                        .accessibilityLabel("Auslastung farbig hervorheben")
+                        .accessibilityLabel(L10n.string("settings.highlight"))
                 }
             }
 
-            settingsSection("Allgemein") {
+            settingsSection(L10n.string("settings.general")) {
                 VStack(alignment: .leading, spacing: 10) {
-                    settingsRow("Intervall") {
+                    settingsRow(L10n.string("settings.interval")) {
                         Picker("", selection: $monitor.interval) {
                             ForEach(SystemMonitor.intervalOptions, id: \.self) { value in
                                 Text(SystemMonitor.intervalLabel(value)).tag(value)
@@ -582,10 +567,10 @@ struct DashboardView: View {
                         .pickerStyle(.menu)
                         .controlSize(.small)
                         .frame(width: 82)
-                        .accessibilityLabel("Aktualisierungsintervall")
+                        .accessibilityLabel(L10n.string("settings.interval.a11y"))
                     }
 
-                    settingsRow("Beim Anmelden öffnen") {
+                    settingsRow(L10n.string("settings.launchAtLogin")) {
                         Toggle(
                             "",
                             isOn: Binding(
@@ -596,7 +581,7 @@ struct DashboardView: View {
                         .labelsHidden()
                         .toggleStyle(.switch)
                         .controlSize(.mini)
-                        .accessibilityLabel("Beim Anmelden öffnen")
+                        .accessibilityLabel(L10n.string("settings.launchAtLogin"))
                     }
 
                     if let error = monitor.loginItemError {
@@ -614,7 +599,7 @@ struct DashboardView: View {
                 Button {
                     NSApplication.shared.terminate(nil)
                 } label: {
-                    Label("Beenden", systemImage: "power")
+                    Label(L10n.string("settings.quit"), systemImage: "power")
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
@@ -624,13 +609,13 @@ struct DashboardView: View {
                 Button(role: .destructive) {
                     settingsAlert = .confirmUninstall
                 } label: {
-                    Label("App deinstallieren…", systemImage: "trash")
+                    Label(L10n.string("settings.uninstall"), systemImage: "trash")
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
             }
 
-            Text("Entfernt Einstellungen, Autostart-Eintrag und die App (Papierkorb).")
+            Text(L10n.string("settings.uninstall.help"))
                 .font(.system(size: 9.5))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -698,8 +683,8 @@ private struct MenuBarGroupHeader: View {
         } isTargeted: { targeted in
             isTargeted = targeted
         }
-        .help("Ziehen, um die Gruppe zu verschieben")
-        .accessibilityLabel("Gruppe \(group.title)")
+        .help(L10n.string("settings.group.dragHelp"))
+        .accessibilityLabel(L10n.format("settings.group.a11y", group.title))
     }
 }
 

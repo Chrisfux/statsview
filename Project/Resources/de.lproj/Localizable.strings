@@ -1,0 +1,95 @@
+/* StatsView – Deutsch */
+
+"common.ok" = "OK";
+"common.cancel" = "Abbrechen";
+
+"uninstall.confirm.title" = "StatsView deinstallieren?";
+"uninstall.confirm.message" = "Alle Einstellungen und der Autostart-Eintrag werden gelöscht. Die App wird in den Papierkorb gelegt.";
+"uninstall.confirm.button" = "Deinstallieren";
+"uninstall.failed.title" = "Deinstallation fehlgeschlagen";
+
+"settings.back" = "Zurück";
+"settings.title" = "Einstellungen";
+"settings.topBar" = "Top-Leiste";
+"settings.topBar.help" = "Gruppen lassen sich per Drag & Drop verschieben, Elemente innerhalb einer Gruppe über die Pfeile. Gruppen bleiben zusammen und werden durch einen Trenner getrennt. Mindestens ein Element muss sichtbar bleiben.";
+"settings.appearance" = "Darstellung";
+"settings.highlight" = "Auslastung farbig hervorheben";
+"settings.highlight.help" = "CPU und GPU werden ab 70 % orange und ab 90 % rot. RAM richtet sich nach dem Speicherdruck.";
+"settings.general" = "Allgemein";
+"settings.interval" = "Intervall";
+"settings.interval.a11y" = "Aktualisierungsintervall";
+"settings.launchAtLogin" = "Beim Anmelden öffnen";
+"settings.quit" = "Beenden";
+"settings.uninstall" = "App deinstallieren…";
+"settings.uninstall.help" = "Entfernt Einstellungen, Autostart-Eintrag und die App (Papierkorb).";
+"settings.group.dragHelp" = "Ziehen, um die Gruppe zu verschieben";
+"settings.group.a11y" = "Gruppe %@";
+"settings.move.up" = "Nach oben";
+"settings.move.down" = "Nach unten";
+"interval.seconds" = "%@ s";
+
+"dashboard.temperatures" = "Temperaturen";
+"dashboard.memory" = "Arbeitsspeicher";
+"dashboard.memory.a11y" = "Speicherdruck: %@";
+"dashboard.memory.usage" = "%@ von %@";
+"dashboard.cpuCores" = "CPU-Kerne";
+"dashboard.cores.count" = "%d Kerne";
+"dashboard.processor" = "Prozessor";
+"dashboard.cpuClock" = "CPU-Takt";
+"dashboard.cpuClock.base" = "%@ (Basis)";
+"dashboard.loadAverage" = "Load Average";
+"dashboard.gpuMemory" = "GPU-Speicher";
+"metric.cpu.base" = "%@ Basis";
+"dashboard.battery" = "Akku";
+"dashboard.battery.today" = "Heute verbraucht";
+"dashboard.battery.sinceUnplug" = "Seit Abstecken (aktiv)";
+"dashboard.battery.avgPerPercent" = "Ø pro 1 %";
+"dashboard.battery.last" = "Zuletzt (1 %)";
+"dashboard.battery.remaining" = "Restlaufzeit";
+"dashboard.battery.remaining.approx" = "ca. %@";
+"dashboard.battery.rate" = "Verbrauch";
+"dashboard.battery.rate.value" = "Ø %@ %%/Std.";
+"dashboard.battery.rate.valueParens" = " (Ø %@ %%/Std.)";
+"dashboard.battery.measuring" = "wird gemessen…";
+"dashboard.battery.help.charging" = "Am Netzteil. Die Messung startet ab dem zweiten Prozentpunkt nach dem Abziehen.";
+"dashboard.battery.help.waiting" = "Die Messung startet ab dem zweiten Prozentpunkt nach dem Abziehen.";
+"dashboard.battery.help.drain" = "Durchschnittliche Zeit pro verlorenem Prozentpunkt auf Akku (%d Messungen). Der erste Prozentpunkt nach dem Abziehen wird nicht mitgezählt. Restlaufzeit und Verbrauch sind Hochrechnungen aus diesem Durchschnitt; Schlafzeit zählt nicht mit. Bleibt der Akkustand im Schlaf gleich, läuft die bereits gemessene Zeit weiter. Fällt er im Schlaf, wird dieser Abschnitt übersprungen und ab dem nächsten Prozentpunkt neu gemessen.";
+"dashboard.battery.help.last" = "Zeit, die der zuletzt verlorene Prozentpunkt gehalten wurde. Der Wert erscheint, sobald nach dem Abstecken ein vollständiger Prozentpunkt gemessen wurde.";
+"dashboard.battery.help.today" = "Summe der Prozentpunkte, die heute im Akkubetrieb verloren gegangen sind. Ladevorgänge werden nicht gegengerechnet; um Mitternacht beginnt die Zählung neu. Der Stand bleibt über einen Neustart hinweg erhalten.";
+"dashboard.battery.help.session.none" = "Zeit seit dem Abstecken des Netzteils.";
+"dashboard.battery.help.session" = "Nur Zeit, in der das System aktiv war, seit dem Abstecken; Schlafphasen und Aus-Zeit zählen nicht. ";
+"dashboard.battery.help.session.start" = "Sitzungsbeginn: ";
+"dashboard.battery.help.session.consumed" = "%d Prozentpunkte verbraucht%@. ";
+"dashboard.battery.help.session.persisted" = "Der Wert wird über einen Neustart hinweg fortgeführt.";
+
+"element.fan" = "Lüftergeschwindigkeit";
+"element.temperature" = "Temperatur";
+"element.power" = "Strom";
+"pressure.normal" = "Normal";
+"pressure.warning" = "Warnung";
+"pressure.critical" = "Kritisch";
+"group.usage" = "Nutzung";
+"group.thermal" = "Thermik";
+"group.power" = "Strom";
+"temperature.ambient" = "Umgebung";
+"temperature.battery" = "Akku";
+"temperature.heatsink" = "Kühlkörper";
+
+"duration.lessThanMinute" = "< 1 Min.";
+"duration.hours" = "%d Std.";
+"duration.hoursMinutes" = "%d Std. %d Min.";
+"duration.minutes" = "%d Min.";
+"duration.minutesSeconds" = "%d Min. %d s";
+"duration.seconds" = "%d s";
+
+"accessibility.fanSpeed" = "Lüftergeschwindigkeit";
+"accessibility.temperature" = "Temperatur";
+"accessibility.power" = "Leistung";
+"accessibility.adapterPower" = "Netzteil-Eingangsleistung";
+"accessibility.menuBar" = "StatsView, %@";
+
+"error.launchAtLogin.remove" = "Der Autostart-Eintrag konnte nicht entfernt werden. Bitte unter Systemeinstellungen > Allgemein > Anmeldeobjekte entfernen.";
+"error.appPath" = "Der App-Pfad konnte nicht ermittelt werden.";
+"error.launchAtLogin.enable" = "Autostart konnte nicht aktiviert werden: %@";
+"error.launchAtLogin.removeFailed" = "Der Autostart-Eintrag konnte nicht entfernt werden: %@";
+"error.uninstall.trash" = "Die App konnte nicht in den Papierkorb gelegt werden: %@";

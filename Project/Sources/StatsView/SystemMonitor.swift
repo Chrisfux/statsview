@@ -261,7 +261,7 @@ final class SystemMonitor: ObservableObject {
                     MenuBarMetric(
                         symbolName: "fanblades.fill",
                         value: fan,
-                        accessibilityLabel: "Lüftergeschwindigkeit",
+                        accessibilityLabel: L10n.string("accessibility.fanSpeed"),
                         group: .thermal
                     )
                 )
@@ -270,7 +270,7 @@ final class SystemMonitor: ObservableObject {
                     MenuBarMetric(
                         symbolName: "thermometer.medium",
                         value: cpuTemperature,
-                        accessibilityLabel: "Temperatur",
+                        accessibilityLabel: L10n.string("accessibility.temperature"),
                         group: .thermal
                     )
                 )
@@ -279,7 +279,7 @@ final class SystemMonitor: ObservableObject {
                     MenuBarMetric(
                         symbolName: "bolt.fill",
                         value: power,
-                        accessibilityLabel: "Leistung",
+                        accessibilityLabel: L10n.string("accessibility.power"),
                         group: .power
                     )
                 )
@@ -288,7 +288,7 @@ final class SystemMonitor: ObservableObject {
                         MenuBarMetric(
                             symbolName: "powerplug.fill",
                             value: Format.wattsCompact(adapter),
-                            accessibilityLabel: "Netzteil-Eingangsleistung",
+                            accessibilityLabel: L10n.string("accessibility.adapterPower"),
                             group: .power
                         )
                     )
@@ -319,9 +319,10 @@ final class SystemMonitor: ObservableObject {
     }
 
     static func intervalLabel(_ value: Double) -> String {
-        value == floor(value)
-            ? "\(Int(value)) s"
-            : "\(Format.decimal(value, places: 1)) s"
+        let number = value == floor(value)
+            ? "\(Int(value))"
+            : Format.decimal(value, places: 1)
+        return L10n.format("interval.seconds", number)
     }
 
     private var samplingScope: SamplingScope {

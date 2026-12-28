@@ -35,7 +35,7 @@ enum AppUninstaller {
         do {
             try fileManager.trashItem(at: appURL, resultingItemURL: nil)
         } catch {
-            return "Die App konnte nicht in den Papierkorb gelegt werden: \(error.localizedDescription)"
+            return L10n.format("error.uninstall.trash", error.localizedDescription)
         }
 
         scheduleFinalCleanup(paths: removableLocations.map(\.path))
